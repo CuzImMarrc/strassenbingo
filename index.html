@@ -166,6 +166,20 @@ details code{background:var(--asphalt);padding:1px 5px;border-radius:4px;font-si
 .katChip input:checked + span{background:var(--gelb-tief);color:var(--gelb);border-color:var(--gelb)}
 .katChip input:disabled + span{opacity:.5;cursor:default}
 .katZahl{margin:0;white-space:nowrap}
+.stattab{width:100%;border-collapse:collapse;margin-top:10px;font-size:14px}
+.stattab th{
+  text-align:left;padding:7px 8px;color:var(--text-dim);font-weight:700;
+  border-bottom:2px solid var(--linie);white-space:nowrap;
+}
+.stattab td{padding:7px 8px;border-bottom:1px solid var(--linie);color:var(--text)}
+.stattab tr:last-child td{border-bottom:none}
+.stattab .statname{font-weight:700;color:var(--gelb)}
+.eigeneform{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.eigeneform input{flex:1;min-width:180px}
+.eigeneliste{margin-top:10px}
+.eigenchip{font-weight:600}
+.abschnittzahl{color:var(--text-dim);font-weight:600;font-size:.9rem}
+.zuwenig{color:var(--rot);font-weight:700}
 
 /* ---------- Spiel-Layout ---------- */
 .topbar{
@@ -198,7 +212,7 @@ details code{background:var(--asphalt);padding:1px 5px;border-radius:4px;font-si
   background:var(--fahrbahn-hell);display:flex;align-items:center;justify-content:center;
   text-align:center;padding:4px;
   font-family:'Barlow Condensed',sans-serif;font-weight:600;text-transform:uppercase;
-  letter-spacing:.03em;font-size:.86rem;line-height:1.1;
+  letter-spacing:.03em;font-size:var(--kachelfont,.86rem);line-height:1.1;
   transition:border-color .15s,background .15s;
   user-select:none;
 }
@@ -372,7 +386,15 @@ details code{background:var(--asphalt);padding:1px 5px;border-radius:4px;font-si
 
       <h3 class="abschnitt">Spieler</h3>
       <div id="lobbySpieler" class="chips"></div>
-      <p id="teamHinweis" class="hinweis versteckt" style="margin-top:6px">Klick auf deinen Namen, um das Team zu wechseln.</p>
+      <p id="teamHinweis" class="hinweis versteckt" style="margin-top:6px">Klick auf deinen Namen, um das Team zu wechseln (rotiert durch alle Teams).</p>
+
+      <h3 class="abschnitt">Eigene Wörter <span id="eigeneZahl" class="abschnittzahl"></span></h3>
+      <p class="hinweis dicht">Jeder darf mitmachen – die Wörter landen in der Kategorie „Eigene".</p>
+      <div class="eigeneform">
+        <input id="inEigenes" type="text" maxlength="40" placeholder="z. B. Gelber Briefkasten" autocomplete="off">
+        <button id="btnEigenes" class="btn klein">+ Hinzufügen</button>
+      </div>
+      <div id="eigeneListe" class="chips eigeneliste"></div>
 
       <h3 class="abschnitt">Einstellungen</h3>
       <div class="einstellungen">
@@ -380,6 +402,7 @@ details code{background:var(--asphalt);padding:1px 5px;border-radius:4px;font-si
           <select id="selModus">
             <option value="bingo" selected>Bingo</option>
             <option value="race">Race</option>
+            <option value="zeitjagd">Zeitjagd</option>
           </select>
         </label>
         <label id="lblGroesse">Feld
@@ -387,6 +410,9 @@ details code{background:var(--asphalt);padding:1px 5px;border-radius:4px;font-si
             <option value="3">3 × 3</option>
             <option value="4" selected>4 × 4</option>
             <option value="5">5 × 5</option>
+            <option value="6">6 × 6</option>
+            <option value="8">8 × 8</option>
+            <option value="10">10 × 10</option>
           </select>
         </label>
         <label id="lblPunkte" class="versteckt">Punkteziel
@@ -396,7 +422,7 @@ details code{background:var(--asphalt);padding:1px 5px;border-radius:4px;font-si
             <option value="15">15 Punkte</option>
           </select>
         </label>
-        <label>Zeit
+        <label id="lblZeit">Zeit
           <select id="selZeit">
             <option value="5">5 min</option>
             <option value="10">10 min</option>
@@ -411,6 +437,20 @@ details code{background:var(--asphalt);padding:1px 5px;border-radius:4px;font-si
           <div id="listenAuswahl" class="katChips"></div>
           <span id="wortZahl" class="hinweis katZahl"></span>
         </div>
+        <label id="lblTeamzahl" class="versteckt">Teams
+          <select id="selTeamzahl">
+            <option value="2" selected>2 Teams</option>
+            <option value="3">3 Teams</option>
+            <option value="4">4 Teams</option>
+          </select>
+        </label>
+        <label id="lblJagdzeit" class="versteckt">Startzeit
+          <select id="selJagdzeit">
+            <option value="60">60 s</option>
+            <option value="90" selected>90 s</option>
+            <option value="120">120 s</option>
+          </select>
+        </label>
         <label>Region
           <select id="selRegion">
             <option value="welt" selected>Weltweit</option>
@@ -437,8 +477,11 @@ details code{background:var(--asphalt);padding:1px 5px;border-radius:4px;font-si
         </label>
       </div>
 
+      <p id="modusHinweis" class="hinweis versteckt" style="margin-top:8px">⏱️ Zeitjagd: Alle jagen dasselbe Wort gegen eine laufende Uhr. Jeder gewertete Fund bringt <b>+30 Sekunden</b> für alle – die Runde endet, wenn die Zeit abläuft. Es gewinnt, wer die meisten Funde hat.</p>
+
       <div class="lobbyfuss">
         <button id="btnStart" class="btn primaer gross">Los geht’s</button>
+        <button id="btnStatLobby" class="btn">📊 Statistik</button>
         <p id="lobbyWarten" class="hinweis versteckt">Warten, bis der Host startet …</p>
       </div>
       <p id="lobbyFehler" class="fehler"></p>
@@ -465,7 +508,7 @@ details code{background:var(--asphalt);padding:1px 5px;border-radius:4px;font-si
   <div class="spielflaeche">
     <aside id="seite" class="seite">
       <div id="racePanel" class="racepanel versteckt">
-        <div class="racelabel">Aktuelles Wort</div>
+        <div id="raceLabel" class="racelabel">Aktuelles Wort</div>
         <div id="raceWort" class="racewort">–</div>
         <button id="btnRaceFangen" class="btn primaer">📸 Gefunden!</button>
         <button id="btnRaceSkip" class="btn klein versteckt">Wort überspringen</button>
@@ -504,6 +547,7 @@ details code{background:var(--asphalt);padding:1px 5px;border-radius:4px;font-si
       <p id="endeGrund" class="hinweis" style="margin-top:6px"></p>
       <div id="endeListe" class="endeliste"></div>
       <div class="lobbyfuss">
+        <button id="btnStatEnde" class="btn">📊 Statistik</button>
         <button id="btnReview" class="btn versteckt">🔍 Alle Funde durchgehen</button>
         <button id="btnNochmal" class="btn primaer versteckt">Neue Runde</button>
         <button id="btnZurLobby" class="btn versteckt">Zur Lobby</button>
@@ -514,6 +558,14 @@ details code{background:var(--asphalt);padding:1px 5px;border-radius:4px;font-si
 </section>
 
 <!-- ============ Modals & Overlays ============ -->
+<div id="mStat" class="modal versteckt">
+  <div class="modalbox">
+    <div class="modalkopf"><h3>📊 Statistik</h3><button class="schliessen" data-schliesst="mStat">✕</button></div>
+    <div id="statInhalt"></div>
+    <p class="hinweis dicht" style="margin-top:12px">Gilt für diese Sitzung. Beim Neuladen der Seite fängt die Zählung wieder bei null an.</p>
+  </div>
+</div>
+
 <div id="mKarte" class="modal versteckt">
   <div class="modalbox gross">
     <div class="modalkopf"><h3>Wohin soll’s gehen?</h3><button class="schliessen" data-schliesst="mKarte">✕</button></div>
@@ -671,6 +723,7 @@ const SPAWNS = [
   {name:"Norderstedt-Glashütte", lat:53.6935, lng:10.0380, r:"nd"},
   {name:"Norderstedt Glashütte-Süd", lat:53.6835, lng:10.0320, r:"nd"},
   {name:"Norderstedt Garstedt-Süd", lat:53.6790, lng:9.9740, r:"nd"},
+  {name:"Norderstedt Garstedt-Südwest", lat:53.6760, lng:9.9790, r:"nd"},
   {name:"Norderstedt Herold-Center", lat:53.7000, lng:9.9880, r:"nd"},
   {name:"Frechen", lat:50.9110, lng:6.8120, r:"rek"},
   {name:"Kerpen", lat:50.8700, lng:6.6960, r:"rek"},
@@ -750,9 +803,10 @@ const HUERTH_POLY = [
 ];
 const NORDERSTEDT_POLY = [
   [53.7300,9.9340],[53.7520,9.9650],[53.7530,9.9950],[53.7400,10.0250],
-  [53.7220,10.0500],[53.7050,10.0600],[53.6930,10.0540],[53.6870,10.0470],
-  [53.6800,10.0380],[53.6795,10.0100],[53.6800,9.9960],[53.6740,9.9800],
-  [53.6720,9.9600],[53.6760,9.9450],[53.6870,9.9420],[53.7020,9.9370]
+  [53.7220,10.0500],[53.7050,10.0600],[53.6930,10.0540],[53.6860,10.0490],
+  [53.6800,10.0400],[53.6795,10.0100],[53.6800,9.9950],[53.6700,9.9880],
+  [53.6620,9.9840],[53.6590,9.9700],[53.6660,9.9560],[53.6800,9.9450],
+  [53.6870,9.9420],[53.7020,9.9370]
 ];
 const REK_POLY = [
   [51.070,6.720],[51.030,6.850],[50.930,6.860],[50.915,6.910],[50.860,7.005],
@@ -767,19 +821,44 @@ const DE_POLY = [
 
 const KAT_NAMEN = {
   klassisch: "Klassisch", brainrot: "Brainrot", natur: "Natur",
-  fahrzeuge: "Fahrzeuge", stadt: "Stadt", schwer: "Schwer", spezial: "Spezial"
+  fahrzeuge: "Fahrzeuge", stadt: "Stadt", schwer: "Schwer", spezial: "Spezial",
+  eigene: "Eigene"
 };
+const EIGENE_KAT = "eigene";
+const EIGENE_MAX = 300;        // Obergrenze für die Sammelliste
+const EIGENE_LAENGE = 40;      // maximale Wortlänge
+
+/* Alle wählbaren Kategorien inkl. der Sammelliste der Spieler */
+function katVerfuegbar(){
+  return Object.keys(WORTLISTEN).concat([EIGENE_KAT]);
+}
+function eigeneWorte(){
+  return ((S && S.eigeneWorte) || []).map(x => x.w);
+}
 
 /* Liefert immer eine gültige, nicht leere Kategorienliste */
+/* Modi mit einem gemeinsamen Jagdwort (statt eigenem Board) */
+function istJagd(m){
+  const x = m || (S && S.settings && S.settings.modus);
+  return x === "race" || x === "zeitjagd";
+}
+function istZeitjagd(){
+  return !!(S && S.settings && S.settings.modus === "zeitjagd");
+}
+
 function aktiveListen(){
   const roh = (S && S.settings && S.settings.listen) || [];
-  const gut = (Array.isArray(roh) ? roh : [roh]).filter(k => WORTLISTEN[k]);
+  const gut = (Array.isArray(roh) ? roh : [roh]).filter(k => WORTLISTEN[k] || k === EIGENE_KAT);
   return gut.length ? gut : ["klassisch"];
 }
 
 /* Wortpool aus allen gewählten Kategorien, dedupliziert */
 function wortPool(){
-  const alle = aktiveListen().map(k => WORTLISTEN[k]).flat();
+  const alle = [];
+  for(const k of aktiveListen()){
+    if(k === EIGENE_KAT) alle.push(...eigeneWorte());
+    else alle.push(...(WORTLISTEN[k] || []));
+  }
   return Array.from(new Set(alle));
 }
 
@@ -841,8 +920,26 @@ function regionBounds(){
 }
 
 const FARBEN = ["#F7C948","#4C9EEB","#EE6C4D","#8AC926","#C77DFF","#FF9F1C","#43BCCD","#F25CA2","#B5E48C","#F4989C"];
-const TEAMFARBEN = { a: "#F7C948", b: "#4C9EEB" };
-const TEAMNAMEN = { a: "Team Gelb", b: "Team Blau" };
+const TEAMFARBEN = { a: "#F7C948", b: "#4C9EEB", c: "#3FB26F", d: "#E5484D" };
+const TEAMNAMEN = { a: "Team Gelb", b: "Team Blau", c: "Team Grün", d: "Team Rot" };
+const TEAMEMOJI = { a: "🟡", b: "🔵", c: "🟢", d: "🔴" };
+const TEAMREIHE = ["a", "b", "c", "d"];
+
+/* Aktive Teamschlüssel, abhängig von der eingestellten Teamzahl */
+function teamKeys(){
+  const n = Math.min(4, Math.max(2, parseInt((S && S.settings && S.settings.teamZahl) || 2, 10)));
+  return TEAMREIHE.slice(0, n);
+}
+/* Team mit den wenigsten Mitgliedern (für faire Zuteilung) */
+function kleinstesTeam(){
+  return teamKeys().reduce((best, t) =>
+    teamMitglieder(t).length < teamMitglieder(best).length ? t : best, teamKeys()[0]);
+}
+/* Gültiges Team – fängt Spieler ab, deren Team nach Verkleinerung wegfällt */
+function teamNorm(t){
+  const keys = teamKeys();
+  return keys.includes(t) ? t : keys[0];
+}
 
 /* ===================== Helfer ===================== */
 const $ = id => document.getElementById(id);
@@ -1029,6 +1126,10 @@ const Klang = {
   neuesWort(){
     ton({ von: 880, bis: 1320, dauer: 0.15, typ: "triangle", vol: 0.12 });
   },
+  bonus(){                      // Zeitgutschrift in der Zeitjagd
+    [659.25, 880, 1174.66].forEach((f, i) =>
+      ton({ ab: i * 0.07, von: f, dauer: 0.13, typ: "triangle", vol: 0.15 }));
+  },
   grenze(){                     // Regionsgrenze abgeprallt
     ton({ von: 233, dauer: 0.10, typ: "square", vol: 0.10 });
     ton({ ab: 0.11, von: 185, dauer: 0.16, typ: "square", vol: 0.10 });
@@ -1112,7 +1213,9 @@ function pruefeGrenze(){
   if(jetzt - letzteGrenzWarnung > 2500){
     letzteGrenzWarnung = jetzt;
     Klang.grenze();
-    toast("🚧 Hier ist Schluss – " + regionName() + " endet an dieser Stelle.");
+    const koord = p.lat().toFixed(5) + ", " + p.lng().toFixed(5);
+    console.log("[Grenze] Geblockt außerhalb " + regionName() + ": " + koord);
+    toast("🚧 Hier ist Schluss – " + regionName() + " endet hier. (" + koord + ")");
   }
 }
 
@@ -1221,7 +1324,7 @@ function frischerZustand(code){
     phase: "lobby",
     code,
     hostId: my.id,
-    settings: { groesse: 4, minuten: 15, voting: true, lockout: false, listen: ["klassisch"], modus: "bingo", teams: false, punkteZiel: 10, region: "welt" },
+    settings: { groesse: 4, minuten: 15, voting: true, lockout: false, listen: ["klassisch"], modus: "bingo", zeitjagdStart: 90, zeitjagdBonus: 30, teamZahl: 2, teams: false, punkteZiel: 10, region: "welt" },
     players: {},
     order: [],
     board: [],
@@ -1235,7 +1338,9 @@ function frischerZustand(code){
     captures: {},
     chat: [],
     winner: null,
-    winReason: ""
+    winReason: "",
+    statistik: { runden: 0, spieler: {} },
+    eigeneWorte: []
   };
 }
 
@@ -1269,10 +1374,7 @@ function addPlayer(id, name){
       connected: true, done: {}, pending: {}, lastDoneAt: 0, punkte: 0, team: null
     };
     S.order.push(id);
-    if(S.settings.teams){
-      const a = teamMitglieder("a").length, b = teamMitglieder("b").length;
-      S.players[id].team = a <= b ? "a" : "b";
-    }
+    if(S.settings.teams) S.players[id].team = kleinstesTeam();
   }else{
     S.players[id].connected = true;
     if(name) S.players[id].name = name;
@@ -1316,7 +1418,7 @@ function teamVon(id){ return (S.players[id] || {}).team || null; }
 function teamMitglieder(team){ return S.order.filter(id => S.players[id].team === team); }
 
 function spielerWert(id){
-  return S.settings.modus === "race" ? (S.players[id].punkte || 0) : Object.keys(S.players[id].done).length;
+  return istJagd() ? (S.players[id].punkte || 0) : Object.keys(S.players[id].done).length;
 }
 
 function teamGesamt(team){
@@ -1326,10 +1428,7 @@ function teamGesamt(team){
 function verteileTeams(){
   for(const id of S.order){
     const p = S.players[id];
-    if(p.team !== "a" && p.team !== "b"){
-      const a = teamMitglieder("a").length, b = teamMitglieder("b").length;
-      p.team = a <= b ? "a" : "b";
-    }
+    if(!teamKeys().includes(p.team)) p.team = kleinstesTeam();
   }
 }
 
@@ -1350,7 +1449,7 @@ function zieheRaceWort(){
 }
 
 function pruefeRaceSkip(){
-  if(S.settings.modus !== "race" || S.phase !== "playing") return;
+  if(!istJagd() || S.phase !== "playing") return;
   if(Object.values(S.captures).some(c => c.status === "pending")) return;
   const verbundene = S.order.filter(id => S.players[id].connected);
   const stimmen = verbundene.filter(id => S.raceSkipVotes && S.raceSkipVotes[id]).length;
@@ -1358,6 +1457,16 @@ function pruefeRaceSkip(){
     S.raceSkipVotes = {};
     S.raceWort = zieheRaceWort();
   }
+}
+
+/* Zeitjagd: jeder gewertete Fund schenkt Zeit, die Uhr entscheidet */
+function jagdNachTreffer(cap){
+  if(S.phase !== "playing") return;
+  S.raceSkipVotes = {};
+  const bonus = (S.settings.zeitjagdBonus || 30) * 1000;
+  // Von der aktuellen Restzeit aus rechnen, nie aus der Vergangenheit
+  S.endsAt = Math.max(S.endsAt || 0, Date.now()) + bonus;
+  S.raceWort = zieheRaceWort();
 }
 
 function raceNachTreffer(cap){
@@ -1382,7 +1491,8 @@ function akzeptiere(cap){
   p.done[cap.wort] = cap.id;
   p.lastDoneAt = Date.now();
   p.punkte = (p.punkte || 0) + 1;
-  if(S.settings.modus === "race") raceNachTreffer(cap);
+  if(istZeitjagd()) jagdNachTreffer(cap);
+  else if(S.settings.modus === "race") raceNachTreffer(cap);
   else pruefeBingo(cap.player);
 }
 
@@ -1462,17 +1572,21 @@ function beendeRunde(grund){
       if(ja >= nein) akzeptiere(c); else ablehnen(c);
     }
   }
-  if(S.phase === "ended"){ broadcast(); return; }   // Bingo durch letzte Wertung
+  if(S.phase === "ended"){ schreibeStatistik(); broadcast(); return; }   // Bingo durch letzte Wertung
   const liste = rangliste();
   const top = liste[0];
   if(S.settings.teams){
-    const pa = teamGesamt("a"), pb = teamGesamt("b");
-    S.winner = pa === pb ? [] : teamMitglieder(pa > pb ? "a" : "b");
+    const staende = teamKeys().map(t => ({ t, w: teamGesamt(t) }));
+    const hoechst = Math.max(...staende.map(x => x.w));
+    const beste = staende.filter(x => x.w === hoechst);
+    // Gleichstand an der Spitze = unentschieden
+    S.winner = beste.length === 1 ? teamMitglieder(beste[0].t) : [];
   }else{
     S.winner = top && top.n > 0 ? liste.filter(x => x.n === top.n && x.t === top.t).map(x => x.id) : [];
   }
   S.winReason = grund;
   S.phase = "ended";
+  schreibeStatistik();
   broadcast();
 }
 
@@ -1480,7 +1594,7 @@ function startRunde(){
   const n = S.settings.groesse;
   const pool = wortPool();
   // Zu kleiner Pool würde ein löchriges Board erzeugen (Reihen ohne Wörter = nie Bingo)
-  if(S.settings.modus !== "race" && pool.length < n * n){
+  if(!istJagd() && pool.length < n * n){
     toast("Zu wenige Wörter: gewählte Kategorien haben " + pool.length + " Begriffe, für " +
       n + "×" + n + " brauchst du " + (n * n) + ". Kleineres Feld wählen oder Kategorie dazunehmen.",
       null, 9000);
@@ -1493,7 +1607,7 @@ function startRunde(){
     const p = S.players[id];
     p.done = {}; p.pending = {}; p.lastDoneAt = 0; p.punkte = 0;
   }
-  if(S.settings.modus === "race"){
+  if(istJagd()){
     S.board = [];
     S.racePool = pool.slice();
     S.raceBenutzt = [];
@@ -1505,7 +1619,9 @@ function startRunde(){
   S.spawn = zufall(regionSpawns());
   S.winner = null; S.winReason = "";
   S.startAt = Date.now();
-  S.endsAt = S.settings.minuten > 0 ? Date.now() + S.settings.minuten * 60000 : 0;
+  S.endsAt = istZeitjagd()
+    ? Date.now() + (S.settings.zeitjagdStart || 90) * 1000
+    : (S.settings.minuten > 0 ? Date.now() + S.settings.minuten * 60000 : 0);
   S.phase = "playing";
   broadcast();
 }
@@ -1522,7 +1638,7 @@ function amHost(von, m){
       if(!p || S.phase !== "playing") break;
       if(m.pos && !inRegion(m.pos.lat, m.pos.lng)) break;
       const wort = m.wort;
-      if(S.settings.modus === "race"){
+      if(istJagd()){
         if(wort !== S.raceWort) break;
         if(Object.values(S.captures).some(c => c.status === "pending")) break;
       }else{
@@ -1577,14 +1693,44 @@ function amHost(von, m){
     case "team": {
       const p = S.players[von];
       if(!p || S.phase !== "lobby" || !S.settings.teams) break;
-      p.team = p.team === "a" ? "b" : "a";
+      const keys = teamKeys();
+      p.team = keys[(keys.indexOf(teamNorm(p.team)) + 1) % keys.length];
+      broadcast();
+      break;
+    }
+
+    case "wort": {
+      const p = S.players[von];
+      if(!p) break;
+      if(!S.eigeneWorte) S.eigeneWorte = [];
+      if(S.eigeneWorte.length >= EIGENE_MAX) break;
+      const text = String(m.text || "").replace(/\s+/g, " ").trim().slice(0, EIGENE_LAENGE);
+      if(!text) break;
+      // Doppelte verhindern – auch gegen die festen Listen
+      const klein = text.toLowerCase();
+      if(S.eigeneWorte.some(x => x.w.toLowerCase() === klein)) break;
+      if(Object.values(WORTLISTEN).flat().some(w => w.toLowerCase() === klein)) break;
+      S.eigeneWorte.push({ w: text, von });
+      broadcast();
+      break;
+    }
+
+    case "wortweg": {
+      const p = S.players[von];
+      if(!p || !S.eigeneWorte) break;
+      const text = String(m.text || "");
+      const i = S.eigeneWorte.findIndex(x => x.w === text);
+      if(i < 0) break;
+      // Nur der Einsender selbst oder der Host darf löschen
+      if(S.eigeneWorte[i].von !== von && von !== S.hostId) break;
+      S.eigeneWorte.splice(i, 1);
       broadcast();
       break;
     }
 
     case "raceskip": {
       const p = S.players[von];
-      if(!p || S.settings.modus !== "race" || S.phase !== "playing") break;
+      if(!p || !istJagd() || S.phase !== "playing") break;
       if(Object.values(S.captures).some(c => c.status === "pending")) break;
       if(!S.raceSkipVotes) S.raceSkipVotes = {};
       if(S.raceSkipVotes[von]) delete S.raceSkipVotes[von];
@@ -1611,7 +1757,7 @@ function tickHost(){
       dirty = true;
     }
   }
-  if(S.settings.modus !== "race" && S.settings.lockout && S.board.length && S.board.every(w => S.order.some(id => S.players[id].done[w]))){
+  if(!istJagd() && S.settings.lockout && S.board.length && S.board.every(w => S.order.some(id => S.players[id].done[w]))){
     beendeRunde("voll");
     return;
   }
@@ -1787,7 +1933,7 @@ function verarbeiteDiff(alt){
       if(c.player !== my.id){
         if(c.status === "pending"){
           Klang.anfrage();
-          if(S.settings.modus === "race" && S.phase === "playing"){
+          if(istJagd() && S.phase === "playing"){
             zeigeFund(id);
           }else{
             toast(nameVon(c.player) + " hat „" + c.wort + "“ eingefangen – abstimmen!",
@@ -1808,13 +1954,17 @@ function verarbeiteDiff(alt){
       }
     }
   }
-  if(S.settings.modus === "race" && S.phase === "playing" && alt.raceWort && S.raceWort && alt.raceWort !== S.raceWort){
+  if(istJagd() && S.phase === "playing" && alt.raceWort && S.raceWort && alt.raceWort !== S.raceWort){
     Klang.neuesWort();
     toast("🔎 Neues Wort: " + S.raceWort);
   }
+  if(istZeitjagd() && S.phase === "playing" && alt.endsAt && S.endsAt > alt.endsAt){
+    Klang.bonus();
+    toast("⏱️ +" + Math.round((S.endsAt - alt.endsAt) / 1000) + " Sekunden!");
+  }
   const altSkips = Object.keys(alt.raceSkipVotes || {}).length;
   const neuSkips = Object.keys(S.raceSkipVotes || {}).length;
-  if(S.settings.modus === "race" && S.phase === "playing" && neuSkips > altSkips){
+  if(istJagd() && S.phase === "playing" && neuSkips > altSkips){
     Klang.tick();
     toast("🗳️ Skip-Stimme abgegeben (" + neuSkips + ") – Mehrheit skippt das Wort");
   }
@@ -1867,18 +2017,17 @@ function renderLobby(){
     return chip;
   };
   if(teams){
-    for(const t of ["a", "b"]){
+    for(const t of teamKeys()){
       const g = document.createElement("div");
       g.className = "teamgruppe";
       const h = document.createElement("h4");
-      h.textContent = TEAMNAMEN[t];
+      h.textContent = TEAMEMOJI[t] + " " + TEAMNAMEN[t];
       h.style.color = TEAMFARBEN[t];
       g.appendChild(h);
       const chips = document.createElement("div");
       chips.className = "chips";
       for(const id of S.order){
-        const pt = S.players[id].team === "b" ? "b" : "a";
-        if(pt === t) chips.appendChild(chipFuer(id));
+        if(teamNorm(S.players[id].team) === t) chips.appendChild(chipFuer(id));
       }
       g.appendChild(chips);
       wrap.appendChild(g);
@@ -1887,24 +2036,32 @@ function renderLobby(){
     for(const id of S.order) wrap.appendChild(chipFuer(id));
   }
   $("teamHinweis").classList.toggle("versteckt", !teams);
+  $("lblTeamzahl").classList.toggle("versteckt", !teams);
   $("btnStart").classList.toggle("versteckt", !isHost);
   $("lobbyWarten").classList.toggle("versteckt", isHost);
-  const race = S.settings.modus === "race";
-  $("lblGroesse").classList.toggle("versteckt", race);
-  $("lblLockout").classList.toggle("versteckt", race);
-  $("lblPunkte").classList.toggle("versteckt", !race);
-  ["selGroesse", "selZeit", "selModus", "selPunkte", "selRegion", "chkVoting", "chkLockout", "chkTeams"].forEach(x => { $(x).disabled = !isHost; });
+  const jagd = istJagd();
+  const zj = istZeitjagd();
+  $("lblGroesse").classList.toggle("versteckt", jagd);
+  $("lblLockout").classList.toggle("versteckt", jagd);
+  $("lblPunkte").classList.toggle("versteckt", S.settings.modus !== "race");
+  $("lblJagdzeit").classList.toggle("versteckt", !zj);
+  $("lblZeit").classList.toggle("versteckt", zj);
+  $("modusHinweis").classList.toggle("versteckt", !zj);
+  ["selGroesse", "selZeit", "selModus", "selPunkte", "selJagdzeit", "selTeamzahl", "selRegion", "chkVoting", "chkLockout", "chkTeams"].forEach(x => { $(x).disabled = !isHost; });
   rendereKategorien();
+  rendereEigene();
   if(!isHost){
     $("selGroesse").value = String(S.settings.groesse);
     $("selZeit").value = String(S.settings.minuten);
 
     $("selModus").value = S.settings.modus || "bingo";
     $("selPunkte").value = String(S.settings.punkteZiel || 10);
+    $("selJagdzeit").value = String(S.settings.zeitjagdStart || 90);
     $("selRegion").value = S.settings.region || "welt";
     $("chkVoting").checked = !!S.settings.voting;
     $("chkLockout").checked = !!S.settings.lockout;
     $("chkTeams").checked = !!S.settings.teams;
+    $("selTeamzahl").value = String(S.settings.teamZahl || 2);
   }
 }
 
@@ -1912,13 +2069,14 @@ function renderSpiel(){
   if(!S) return;
   $("btnBeenden").classList.toggle("versteckt", !isHost);
 
-  const race = S.settings.modus === "race";
+  const race = istJagd();
   const teams = S.settings.teams;
   $("racePanel").classList.toggle("versteckt", !race);
   $("board").classList.toggle("versteckt", race);
   if(race){
     gewaehltesWort = null;
     $("fangleiste").classList.add("versteckt");
+    $("raceLabel").textContent = istZeitjagd() ? "Aktuelles Wort · +30 s pro Fund" : "Aktuelles Wort";
     $("raceWort").textContent = S.raceWort || "–";
     const inPruefung = Object.values(S.captures).some(c => c.status === "pending");
     $("btnRaceFangen").disabled = inPruefung;
@@ -1932,10 +2090,11 @@ function renderSpiel(){
     const rs = $("raceStand");
     rs.innerHTML = "";
     if(teams){
-      for(const t of ["a", "b"]){
+      for(const t of teamKeys()){
         const row = document.createElement("div");
         row.style.color = TEAMFARBEN[t];
-        row.textContent = TEAMNAMEN[t] + ": " + teamGesamt(t) + " / " + S.settings.punkteZiel;
+        row.textContent = TEAMEMOJI[t] + " " + TEAMNAMEN[t] + ": " + teamGesamt(t) +
+          (S.settings.modus === "race" ? " / " + S.settings.punkteZiel : "");
         rs.appendChild(row);
       }
     }
@@ -1945,6 +2104,9 @@ function renderSpiel(){
   const b = $("board");
   const n = S.settings.groesse;
   b.style.gridTemplateColumns = "repeat(" + n + ",minmax(0,1fr))";
+  // Große Felder brauchen kleinere Schrift und engere Abstände
+  b.style.setProperty("--kachelfont", n >= 10 ? ".55rem" : n >= 8 ? ".64rem" : n >= 6 ? ".74rem" : ".86rem");
+  b.style.gap = n >= 8 ? "3px" : n >= 6 ? "4px" : "6px";
   b.innerHTML = "";
   const ich = S.players[my.id] || { done: {}, pending: {}, farbe: "#888" };
   const gsel = gewaehltesWort ? wortStatusFuer(gewaehltesWort, my.id) : null;
@@ -2023,7 +2185,7 @@ function renderSpiel(){
     punkt.style.background = p.farbe;
     row.appendChild(punkt);
     const nm = document.createElement("span");
-    nm.textContent = (teams ? (p.team === "b" ? "🔵 " : "🟡 ") : "") + p.name + (id === S.hostId ? " 👑" : "") + (id === my.id ? " (du)" : "");
+    nm.textContent = (teams ? TEAMEMOJI[teamNorm(p.team)] + " " : "") + p.name + (id === S.hostId ? " 👑" : "") + (id === my.id ? " (du)" : "");
     row.appendChild(nm);
     const z = document.createElement("span");
     z.className = "zahl";
@@ -2097,11 +2259,164 @@ function renderSpiel(){
   aktualisiereTimer();
 }
 
+/* ---------- Statistik (Session, läuft über mehrere Runden) ---------- */
+/* Schlüssel ist der Name, damit ein Rejoin denselben Eintrag weiterführt */
+function statEintrag(name){
+  if(!S.statistik) S.statistik = { runden: 0, spieler: {} };
+  if(!S.statistik.spieler[name]){
+    S.statistik.spieler[name] = {
+      runden: 0, siege: 0, funde: 0, abgelehnt: 0, bingos: 0, schnellster: 0
+    };
+  }
+  return S.statistik.spieler[name];
+}
+
+/* Wird beim Rundenende vom Host aufgerufen */
+function schreibeStatistik(){
+  if(!S.statistik) S.statistik = { runden: 0, spieler: {} };
+  S.statistik.runden++;
+  for(const id of S.order){
+    const p = S.players[id];
+    if(!p) continue;
+    const e = statEintrag(p.name);
+    e.runden++;
+    if((S.winner || []).includes(id)) e.siege++;
+    if(S.winReason === "bingo" && (S.winner || []).includes(id)) e.bingos++;
+  }
+  for(const cid in S.captures){
+    const c = S.captures[cid];
+    const p = S.players[c.player];
+    if(!p) continue;
+    const e = statEintrag(p.name);
+    if(c.status === "ok"){
+      e.funde++;
+      const sek = Math.round((c.at - S.startAt) / 1000);
+      if(sek > 0 && (!e.schnellster || sek < e.schnellster)) e.schnellster = sek;
+    }else if(c.status === "nein"){
+      e.abgelehnt++;
+    }
+  }
+}
+
+function zeigeStatistik(){
+  const box = $("statInhalt");
+  box.innerHTML = "";
+  const st = (S && S.statistik) || { runden: 0, spieler: {} };
+  const namen = Object.keys(st.spieler || {});
+  if(!st.runden || !namen.length){
+    const leer = document.createElement("p");
+    leer.className = "hinweis";
+    leer.textContent = "Noch keine abgeschlossene Runde – spielt eine zu Ende, dann steht hier was.";
+    box.appendChild(leer);
+    oeffneModal("mStat");
+    return;
+  }
+  const kopf = document.createElement("p");
+  kopf.className = "hinweis dicht";
+  kopf.textContent = st.runden + (st.runden === 1 ? " Runde" : " Runden") + " in dieser Sitzung";
+  box.appendChild(kopf);
+
+  const tab = document.createElement("table");
+  tab.className = "stattab";
+  const kopfzeile = document.createElement("tr");
+  for(const t of ["Spieler", "Siege", "Funde", "Abgelehnt", "Quote", "Schnellster"]){
+    const th = document.createElement("th");
+    th.textContent = t;
+    kopfzeile.appendChild(th);
+  }
+  tab.appendChild(kopfzeile);
+
+  namen.map(n => ({ n, e: st.spieler[n] }))
+    .sort((x, y) => y.e.siege - x.e.siege || y.e.funde - x.e.funde)
+    .forEach(({ n, e }) => {
+      const tr = document.createElement("tr");
+      const gesamt = e.funde + e.abgelehnt;
+      const quote = gesamt ? Math.round(e.funde / gesamt * 100) + " %" : "–";
+      const werte = [
+        n,
+        e.siege + " / " + e.runden,
+        String(e.funde),
+        String(e.abgelehnt),
+        quote,
+        e.schnellster ? e.schnellster + " s" : "–"
+      ];
+      werte.forEach((w, i) => {
+        const td = document.createElement("td");
+        td.textContent = w;
+        if(i === 0) td.className = "statname";
+        tr.appendChild(td);
+      });
+      tab.appendChild(tr);
+    });
+  box.appendChild(tab);
+  oeffneModal("mStat");
+}
+
+/* ---------- Eigene Wörter (jeder Spieler darf beitragen) ---------- */
+function rendereEigene(){
+  if(!S) return;
+  const wrap = $("eigeneListe");
+  wrap.innerHTML = "";
+  const liste = (S && S.eigeneWorte) || [];
+  $("eigeneZahl").textContent = liste.length ? "(" + liste.length + ")" : "";
+  if(!liste.length){
+    const leer = document.createElement("p");
+    leer.className = "hinweis dicht";
+    leer.textContent = "Noch keine eigenen Wörter.";
+    wrap.appendChild(leer);
+    return;
+  }
+  for(const eintrag of liste){
+    const chip = document.createElement("span");
+    chip.className = "chip eigenchip";
+    const p = S.players[eintrag.von];
+    if(p){
+      const punkt = document.createElement("span");
+      punkt.className = "punkt";
+      punkt.style.background = p.farbe;
+      punkt.title = "von " + p.name;
+      chip.appendChild(punkt);
+    }
+    const nm = document.createElement("span");
+    nm.textContent = eintrag.w;
+    chip.appendChild(nm);
+    if(eintrag.von === my.id || isHost){
+      const kb = document.createElement("button");
+      kb.className = "kickbtn";
+      kb.title = "Wort entfernen";
+      kb.textContent = "✕";
+      kb.addEventListener("click", () => aktion({ t: "wortweg", text: eintrag.w }));
+      chip.appendChild(kb);
+    }
+    wrap.appendChild(chip);
+  }
+}
+
+function sendeEigenes(){
+  const feld = $("inEigenes");
+  const text = feld.value.replace(/\s+/g, " ").trim();
+  if(!text) return;
+  const klein = text.toLowerCase();
+  if(((S && S.eigeneWorte) || []).some(x => x.w.toLowerCase() === klein)){
+    toast("„" + text + "“ steht schon auf der Liste.");
+    feld.value = "";
+    return;
+  }
+  if(Object.values(WORTLISTEN).flat().some(w => w.toLowerCase() === klein)){
+    toast("„" + text + "“ gibt es schon in einer festen Kategorie.");
+    feld.value = "";
+    return;
+  }
+  aktion({ t: "wort", text });
+  feld.value = "";
+  feld.focus();
+}
+
 /* ---------- Wortkategorien ---------- */
 function baueKategorien(){
   const wrap = $("listenAuswahl");
   wrap.innerHTML = "";
-  for(const key of Object.keys(WORTLISTEN)){
+  for(const key of katVerfuegbar()){
     const lab = document.createElement("label");
     lab.className = "katChip";
     const box = document.createElement("input");
@@ -2117,13 +2432,20 @@ function baueKategorien(){
 }
 
 function rendereKategorien(){
+  if(!S) return;
   const gewaehlt = aktiveListen();
   for(const box of $("listenAuswahl").querySelectorAll("input[data-kat]")){
     box.checked = gewaehlt.includes(box.dataset.kat);
     box.disabled = !isHost;
   }
+  const eig = $("listenAuswahl").querySelector('input[data-kat="' + EIGENE_KAT + '"]');
+  if(eig) eig.nextSibling.textContent = KAT_NAMEN[EIGENE_KAT] + " (" + eigeneWorte().length + ")";
   const anzahl = wortPool().length;
-  $("wortZahl").textContent = anzahl + " Wörter im Topf";
+  const n = S.settings.groesse;
+  const fehlt = !istJagd() && anzahl < n * n;
+  $("wortZahl").textContent = anzahl + " Wörter im Topf" +
+    (fehlt ? " – für " + n + "×" + n + " fehlen noch " + (n * n - anzahl) : "");
+  $("wortZahl").classList.toggle("zuwenig", fehlt);
 }
 
 function waehleKategorien(){
@@ -2347,13 +2669,13 @@ setInterval(aktualisiereTimer, 500);
 
 /* ---------- Endscreen ---------- */
 function renderEnde(){
-  const race = S.settings.modus === "race";
+  const race = istJagd();
   const teams = S.settings.teams;
   let titel;
   if(!(S.winner || []).length){
     titel = "Unentschieden!";
   }else if(teams){
-    titel = "🏆 " + TEAMNAMEN[teamVon(S.winner[0])] + " gewinnt!";
+    titel = "🏆 " + TEAMEMOJI[teamNorm(teamVon(S.winner[0]))] + " " + TEAMNAMEN[teamNorm(teamVon(S.winner[0]))] + " gewinnt!";
   }else{
     const gewinner = S.winner.map(nameVon);
     titel = "🏆 " + gewinner.join(" & ") + (gewinner.length === 1 ? " gewinnt!" : " gewinnen!");
@@ -2362,7 +2684,8 @@ function renderEnde(){
   const gruende = {
     bingo: "BINGO! Eine komplette Reihe voll.",
     ziel: "Punkteziel erreicht!",
-    zeit: race ? "Zeit abgelaufen – die meisten Punkte gewinnen." : "Zeit abgelaufen – die meisten Funde gewinnen.",
+    zeit: istZeitjagd() ? "Die Uhr ist abgelaufen – die meisten Funde gewinnen."
+      : race ? "Zeit abgelaufen – die meisten Punkte gewinnen." : "Zeit abgelaufen – die meisten Funde gewinnen.",
     voll: "Alle Felder vergeben – die meisten Funde gewinnen.",
     abbruch: "Der Host hat die Runde beendet – aktueller Stand zählt."
   };
@@ -2371,7 +2694,7 @@ function renderEnde(){
   liste.innerHTML = "";
   const gesamt = S.settings.groesse * S.settings.groesse;
   if(teams){
-    const reihen = ["a", "b"].map(t => ({ t, w: teamGesamt(t) })).sort((x, y) => y.w - x.w);
+    const reihen = teamKeys().map(t => ({ t, w: teamGesamt(t) })).sort((x, y) => y.w - x.w);
     for(const r of reihen){
       const row = document.createElement("div");
       row.className = "endezeile" + ((S.winner || []).length && teamVon(S.winner[0]) === r.t ? " sieger" : "");
@@ -2380,7 +2703,7 @@ function renderEnde(){
       punkt.style.background = TEAMFARBEN[r.t];
       row.appendChild(punkt);
       const nm = document.createElement("span");
-      nm.textContent = TEAMNAMEN[r.t];
+      nm.textContent = TEAMEMOJI[r.t] + " " + TEAMNAMEN[r.t];
       row.appendChild(nm);
       const z = document.createElement("span");
       z.className = "zahl";
@@ -2402,7 +2725,7 @@ function renderEnde(){
     punkt.style.background = e.p.farbe;
     row.appendChild(punkt);
     const nm = document.createElement("span");
-    nm.textContent = (teams ? (e.p.team === "b" ? "🔵 " : "🟡 ") : "") + e.p.name + (e.id === my.id ? " (du)" : "");
+    nm.textContent = (teams ? TEAMEMOJI[teamNorm(e.p.team)] + " " : "") + e.p.name + (e.id === my.id ? " (du)" : "");
     row.appendChild(nm);
     const z = document.createElement("span");
     z.className = "zahl";
@@ -2508,6 +2831,19 @@ function init(){
   $("selPunkte").addEventListener("change", () => {
     if(isHost && S){ S.settings.punkteZiel = parseInt($("selPunkte").value, 10); broadcast(); }
   });
+  $("selJagdzeit").addEventListener("change", () => {
+    if(isHost && S){ S.settings.zeitjagdStart = parseInt($("selJagdzeit").value, 10); broadcast(); }
+  });
+  $("selTeamzahl").addEventListener("change", () => {
+    if(!isHost || !S) return;
+    S.settings.teamZahl = parseInt($("selTeamzahl").value, 10);
+    // Spieler aus weggefallenen Teams neu verteilen
+    for(const id of S.order){
+      const p = S.players[id];
+      if(!teamKeys().includes(p.team)) p.team = kleinstesTeam();
+    }
+    broadcast();
+  });
   $("chkTeams").addEventListener("change", () => {
     if(isHost && S){
       S.settings.teams = $("chkTeams").checked;
@@ -2516,7 +2852,7 @@ function init(){
     }
   });
   $("btnRaceFangen").addEventListener("click", () => {
-    if(!S || S.settings.modus !== "race" || !S.raceWort || S.phase !== "playing") return;
+    if(!S || !istJagd() || !S.raceWort || S.phase !== "playing") return;
     if(!pano || !pano.getPano()){
       toast("Street View ist noch nicht bereit – kurz warten.");
       return;
@@ -2538,7 +2874,7 @@ function init(){
     });
   });
   $("btnRaceSkip").addEventListener("click", () => {
-    if(S && S.settings.modus === "race" && S.phase === "playing") aktion({ t: "raceskip" });
+    if(S && istJagd() && S.phase === "playing") aktion({ t: "raceskip" });
   });
   $("btnStart").addEventListener("click", () => { if(isHost && S && S.phase === "lobby") startRunde(); });
 
@@ -2549,6 +2885,12 @@ function init(){
     if(S && S.phase === "playing") renderSpiel();
   });
   baueKategorien();
+  $("btnEigenes").addEventListener("click", sendeEigenes);
+  $("inEigenes").addEventListener("keydown", e => {
+    if(e.key === "Enter"){ e.preventDefault(); sendeEigenes(); }
+  });
+  $("btnStatLobby").addEventListener("click", zeigeStatistik);
+  $("btnStatEnde").addEventListener("click", zeigeStatistik);
   $("btnSound").addEventListener("click", () => setzeKlang(!klangAn));
   $("btnSoundLobby").addEventListener("click", () => setzeKlang(!klangAn));
   rendereKlangKnoepfe();
