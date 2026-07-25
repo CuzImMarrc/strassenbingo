@@ -37,6 +37,7 @@ button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
 input,select{font:inherit}
 :focus-visible{outline:2px solid var(--gelb);outline-offset:2px}
 .versteckt{display:none !important}
+.btn.aus{opacity:.55}
 
 /* ---------- Screens ---------- */
 .screen{display:none;min-height:100dvh}
@@ -352,6 +353,7 @@ details code{background:var(--asphalt);padding:1px 5px;border-radius:4px;font-si
       <div class="lobbykopf">
         <h2>Lobby</h2>
         <button id="plateLobby" class="kennzeichen" title="Code kopieren"><span class="eu">SB</span><span id="codeLobby">·····</span></button>
+        <button id="btnSoundLobby" class="btn klein" title="Sound an/aus">🔊 Ton</button>
       </div>
       <p class="hinweis" style="margin-top:8px">Freunde brauchen dieselbe Seite → Code durchsagen oder <button id="btnLink" class="linkbtn">Einladungslink kopieren</button></p>
 
@@ -445,6 +447,7 @@ details code{background:var(--asphalt);padding:1px 5px;border-radius:4px;font-si
     </div>
     <div id="timer" class="timer">–:––</div>
     <div class="tb-rechts">
+      <button id="btnSound" class="btn klein" title="Sound an/aus">🔊 Ton</button>
       <button id="btnBoardToggle" class="btn klein nurMobil">🎯 Board</button>
       <button id="btnKarte" class="btn klein">🗺️ Weltkarte</button>
       <button id="btnZufall" class="btn klein">🎲 Zufallsort</button>
@@ -719,8 +722,9 @@ const SPAWNS = [
 ];
 
 const HUERTH_POLY = [
-  [50.900,6.800],[50.902,6.855],[50.908,6.885],[50.905,6.905],[50.885,6.915],
-  [50.862,6.935],[50.845,6.905],[50.845,6.830],[50.870,6.780]
+  [50.888,6.792],[50.896,6.828],[50.899,6.850],[50.9045,6.884],[50.9060,6.899],
+  [50.900,6.910],[50.885,6.915],[50.862,6.935],[50.845,6.905],[50.845,6.830],
+  [50.870,6.780]
 ];
 const REK_POLY = [
   [51.070,6.720],[51.030,6.850],[50.930,6.860],[50.915,6.910],[50.860,7.005],
@@ -865,7 +869,137 @@ let joinTimeout = null, wurdeGekickt = false;
 let mapsPromise = null, pano = null, svService = null;
 let teleMap = null, teleMarker = null, votePanoObj = null, letzteKartenRegion = null;
 let gewaehltesWort = null, aktuellFundId = null;
+let letzterGueltigerPano = null, grenzeArbeitet = false, letzteGrenzWarnung = 0;
 let reviewListe = [], reviewIndex = -1;
+
+
+/* ===================== Sound (WebAudio, komplett synthetisiert) ===================== */
+let klangAn = true, audioCtx = null, letzterTickSek = -1;
+
+function ctxHolen(){
+  if(!klangAn) return null;
+  if(!audioCtx){
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if(!AC) return null;
+    try{ audioCtx = new AC(); }catch(e){ return null; }
+  }
+  if(audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+  return audioCtx;
+}
+
+function weckeAudio(){
+  if(!klangAn || !audioCtx) return;
+  if(audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+}
+
+function ton(o){
+  const c = ctxHolen();
+  if(!c) return;
+  const t0 = c.currentTime + (o.ab || 0);
+  const dauer = o.dauer || 0.15;
+  const vol = o.vol === undefined ? 0.16 : o.vol;
+  const osc = c.createOscillator();
+  const g = c.createGain();
+  osc.type = o.typ || "sine";
+  osc.frequency.setValueAtTime(Math.max(20, o.von || 440), t0);
+  if(o.bis) osc.frequency.exponentialRampToValueAtTime(Math.max(20, o.bis), t0 + dauer);
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol), t0 + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dauer);
+  osc.connect(g); g.connect(c.destination);
+  osc.start(t0); osc.stop(t0 + dauer + 0.03);
+}
+
+function rauschen(o){
+  const c = ctxHolen();
+  if(!c) return;
+  const t0 = c.currentTime + (o.ab || 0);
+  const dauer = o.dauer || 0.12;
+  const vol = o.vol === undefined ? 0.18 : o.vol;
+  const laenge = Math.max(1, Math.floor(c.sampleRate * dauer));
+  const buf = c.createBuffer(1, laenge, c.sampleRate);
+  const d = buf.getChannelData(0);
+  for(let i = 0; i < laenge; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / laenge);
+  const src = c.createBufferSource();
+  src.buffer = buf;
+  const filt = c.createBiquadFilter();
+  filt.type = o.filter || "bandpass";
+  filt.frequency.setValueAtTime(Math.max(20, o.von || 1200), t0);
+  if(o.bis) filt.frequency.exponentialRampToValueAtTime(Math.max(20, o.bis), t0 + dauer);
+  filt.Q.value = o.q || 1;
+  const g = c.createGain();
+  g.gain.setValueAtTime(Math.max(0.0002, vol), t0);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dauer);
+  src.connect(filt); filt.connect(g); g.connect(c.destination);
+  src.start(t0); src.stop(t0 + dauer + 0.03);
+}
+
+const Klang = {
+  fang(){                       // Kamera-Auslöser
+    rauschen({ von: 2600, bis: 900, dauer: 0.055, vol: 0.22, q: 0.8 });
+    ton({ von: 1500, bis: 700, dauer: 0.045, typ: "square", vol: 0.07 });
+    rauschen({ ab: 0.075, von: 1700, bis: 550, dauer: 0.05, vol: 0.14 });
+  },
+  ok(){                         // Fund akzeptiert
+    ton({ von: 659.25, dauer: 0.11, typ: "triangle", vol: 0.15 });
+    ton({ ab: 0.09, von: 987.77, dauer: 0.22, typ: "triangle", vol: 0.15 });
+  },
+  nein(){                       // Fund abgelehnt
+    ton({ von: 311, bis: 155, dauer: 0.30, typ: "sawtooth", vol: 0.11 });
+  },
+  anfrage(){                    // jemand will abstimmen lassen
+    ton({ von: 880, dauer: 0.09, typ: "sine", vol: 0.13 });
+    ton({ ab: 0.12, von: 1174.66, dauer: 0.13, typ: "sine", vol: 0.13 });
+  },
+  fremdOk(){                    // Fund von jemand anderem zählt (dezenter)
+    ton({ von: 784, dauer: 0.10, typ: "sine", vol: 0.08 });
+  },
+  bingo(){                      // Rundenende mit Gewinner
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+      ton({ ab: i * 0.11, von: f, dauer: i === 3 ? 0.5 : 0.16, typ: "triangle", vol: 0.16 });
+    });
+  },
+  start(){                      // Runde startet
+    [440, 554.37, 659.25].forEach((f, i) => ton({ ab: i * 0.09, von: f, dauer: 0.15, typ: "triangle", vol: 0.14 }));
+  },
+  teleport(){                   // Sprung auf der Weltkarte
+    rauschen({ von: 300, bis: 3000, dauer: 0.34, vol: 0.12, q: 2 });
+  },
+  tick(){                       // letzte 10 Sekunden
+    ton({ von: 1100, dauer: 0.045, typ: "square", vol: 0.09 });
+  },
+  chat(){
+    ton({ von: 720, dauer: 0.07, typ: "sine", vol: 0.10 });
+  },
+  komm(){
+    ton({ von: 523.25, dauer: 0.08, typ: "sine", vol: 0.11 });
+    ton({ ab: 0.07, von: 783.99, dauer: 0.13, typ: "sine", vol: 0.11 });
+  },
+  geht(){
+    ton({ von: 622, dauer: 0.09, typ: "sine", vol: 0.10 });
+    ton({ ab: 0.08, von: 415, dauer: 0.14, typ: "sine", vol: 0.10 });
+  },
+  neuesWort(){
+    ton({ von: 880, bis: 1320, dauer: 0.15, typ: "triangle", vol: 0.12 });
+  },
+  grenze(){                     // Regionsgrenze abgeprallt
+    ton({ von: 233, dauer: 0.10, typ: "square", vol: 0.10 });
+    ton({ ab: 0.11, von: 185, dauer: 0.16, typ: "square", vol: 0.10 });
+  }
+};
+
+function setzeKlang(an){
+  klangAn = !!an;
+  if(klangAn){ weckeAudio(); Klang.chat(); }
+  rendereKlangKnoepfe();
+}
+
+function rendereKlangKnoepfe(){
+  const txt = klangAn ? "🔊 Ton" : "🔇 Ton";
+  const a = $("btnSound"), b = $("btnSoundLobby");
+  if(a){ a.textContent = txt; a.classList.toggle("aus", !klangAn); }
+  if(b){ b.textContent = txt; b.classList.toggle("aus", !klangAn); }
+}
 
 /* ===================== Google Maps ===================== */
 function apiKey(){
@@ -908,6 +1042,31 @@ function initPano(){
     enableCloseButton: false
   });
   svService = new google.maps.StreetViewService();
+  pano.addListener("position_changed", pruefeGrenze);
+}
+
+/* Region-Leine: verhindert, dass man per Street-View-Pfeilen aus dem Spielgebiet läuft */
+function pruefeGrenze(){
+  if(!pano || grenzeArbeitet) return;
+  const p = pano.getPosition();
+  if(!p) return;
+  if(inRegion(p.lat(), p.lng())){
+    letzterGueltigerPano = { id: pano.getPano(), pov: pano.getPov(), zoom: pano.getZoom() };
+    return;
+  }
+  if(!letzterGueltigerPano || !letzterGueltigerPano.id) return;
+  grenzeArbeitet = true;
+  const z = letzterGueltigerPano;
+  pano.setPano(z.id);
+  pano.setPov({ heading: z.pov ? z.pov.heading : 0, pitch: z.pov ? z.pov.pitch : 0 });
+  if(z.zoom !== undefined) pano.setZoom(z.zoom);
+  setTimeout(() => { grenzeArbeitet = false; }, 250);
+  const jetzt = Date.now();
+  if(jetzt - letzteGrenzWarnung > 2500){
+    letzteGrenzWarnung = jetzt;
+    Klang.grenze();
+    toast("🚧 Hier ist Schluss – " + regionName() + " endet an dieser Stelle.");
+  }
 }
 
 async function findePano(lat, lng, radien){
@@ -929,14 +1088,49 @@ async function findePano(lat, lng, radien){
 
 async function springeZu(lat, lng){
   if(!pano || !svService) return false;
-  const d = await findePano(lat, lng, aktiveRegion().klein ? [400, 1500, 5000] : null);
-  if(!d) return false;
-  const l = d.location.latLng;
+  const r = aktiveRegion();
+  // Bei kleinen Regionen kleine Radien, damit die Suche nicht über die Grenze rutscht
+  const radien = r.klein ? [250, 700, 1800] : null;
+  let d = await findePano(lat, lng, radien);
+  let l = d && d.location && d.location.latLng;
+  // Treffer außerhalb der Region -> im Umkreis nachfassen statt aufzugeben
+  if(r.formen && (!d || (l && !inRegion(l.lat(), l.lng())))){
+    const versatz = 0.005;
+    const punkte = [
+      [lat + versatz, lng], [lat - versatz, lng],
+      [lat, lng + versatz], [lat, lng - versatz]
+    ].filter(pt => inRegion(pt[0], pt[1]));
+    for(const pt of punkte){
+      const alt = await findePano(pt[0], pt[1], [250, 600]);
+      const al = alt && alt.location && alt.location.latLng;
+      if(al && inRegion(al.lat(), al.lng())){ d = alt; l = al; break; }
+    }
+  }
+  if(!d || !d.location || !d.location.pano) return false;
+  l = d.location.latLng;
   if(l && !inRegion(l.lat(), l.lng())) return false;
+  grenzeArbeitet = true;
   pano.setPano(d.location.pano);
   pano.setPov({ heading: 0, pitch: 0 });
   pano.setZoom(1);
+  if(l) letzterGueltigerPano = { id: d.location.pano, pov: { heading: 0, pitch: 0 }, zoom: 1 };
+  setTimeout(() => { grenzeArbeitet = false; }, 250);
   return true;
+}
+
+/* Versucht mehrere Spawns der Region, bis einer im Gebiet klappt */
+async function springeZuRegion(bevorzugt){
+  const liste = regionSpawns().slice();
+  const reihe = [];
+  if(bevorzugt) reihe.push(bevorzugt);
+  mischen(liste);
+  for(const s of liste){
+    if(!bevorzugt || s.name !== bevorzugt.name) reihe.push(s);
+  }
+  for(const s of reihe.slice(0, 6)){
+    if(await springeZu(s.lat, s.lng)) return s;
+  }
+  return null;
 }
 
 /* ===================== Peer / Netzwerk ===================== */
@@ -1322,7 +1516,7 @@ function amHost(von, m){
       if(!p) break;
       const text = String(m.text || "").trim().slice(0, 200);
       if(!text) break;
-      S.chat.push({ name: p.name, farbe: p.farbe, text, at: Date.now() });
+      S.chat.push({ id: von, name: p.name, farbe: p.farbe, text, at: Date.now() });
       if(S.chat.length > 60) S.chat = S.chat.slice(-60);
       broadcast();
       break;
@@ -1518,6 +1712,20 @@ function verarbeiteDiff(alt){
   if(!alt || !S) return;
   if(alt.phase !== "ended" && S.phase === "ended" && S.winner && S.winner.length){
     konfetti();
+    Klang.bingo();
+  }
+  if(alt.phase === "lobby" && S.phase === "playing") Klang.start();
+  // Spieler kommen und gehen
+  const altOrder = alt.order || [];
+  const neuOrder = S.order || [];
+  if(neuOrder.some(id => !altOrder.includes(id) && id !== my.id)) Klang.komm();
+  else if(altOrder.some(id => !neuOrder.includes(id) && id !== my.id)) Klang.geht();
+  // Chat
+  const altChat = (alt.chat || []).length;
+  const neuChat = (S.chat || []).length;
+  if(neuChat > altChat){
+    const letzte = S.chat[neuChat - 1];
+    if(letzte && letzte.id !== my.id) Klang.chat();
   }
   const altCaps = alt.captures || {};
   for(const id in S.captures){
@@ -1526,6 +1734,7 @@ function verarbeiteDiff(alt){
     if(!a){
       if(c.player !== my.id){
         if(c.status === "pending"){
+          Klang.anfrage();
           if(S.settings.modus === "race" && S.phase === "playing"){
             zeigeFund(id);
           }else{
@@ -1533,23 +1742,28 @@ function verarbeiteDiff(alt){
               { label: "Ansehen", cb: () => zeigeFund(id) }, 10000);
           }
         }else if(c.status === "ok"){
+          Klang.fremdOk();
           toast(nameVon(c.player) + ": „" + c.wort + "“ ✔");
         }
       }
     }else if(a.status === "pending" && c.status !== "pending"){
       if(c.player === my.id){
+        if(c.status === "ok") Klang.ok(); else Klang.nein();
         toast(c.status === "ok" ? "✔ „" + c.wort + "“ zählt!" : "✘ „" + c.wort + "“ wurde abgelehnt.");
       }else if(c.status === "ok"){
+        Klang.fremdOk();
         toast("„" + c.wort + "“ von " + nameVon(c.player) + " zählt ✔");
       }
     }
   }
   if(S.settings.modus === "race" && S.phase === "playing" && alt.raceWort && S.raceWort && alt.raceWort !== S.raceWort){
+    Klang.neuesWort();
     toast("🔎 Neues Wort: " + S.raceWort);
   }
   const altSkips = Object.keys(alt.raceSkipVotes || {}).length;
   const neuSkips = Object.keys(S.raceSkipVotes || {}).length;
   if(S.settings.modus === "race" && S.phase === "playing" && neuSkips > altSkips){
+    Klang.tick();
     toast("🗳️ Skip-Stimme abgegeben (" + neuSkips + ") – Mehrheit skippt das Wort");
   }
 }
@@ -1850,6 +2064,7 @@ function fangeAktuellesWort(){
     toast("🚧 Du bist außerhalb des Spielgebiets (" + regionName() + ") – hier zählt nichts.");
     return;
   }
+  Klang.fang();
   aktion({
     t: "capture",
     wort: gewaehltesWort,
@@ -1880,9 +2095,13 @@ async function betreteSpiel(){
   initPano();
   const s = S && S.spawn;
   if(!s) return;
-  toast("📍 Startort: " + s.name + (S.settings.region && S.settings.region !== "welt" ? " · Region: " + regionName() : ""));
-  const ok = await springeZu(s.lat, s.lng);
-  if(!ok) toast("Startort hat kein Street View – nutz die 🗺️ Weltkarte.");
+  letzterGueltigerPano = null;
+  const treffer = await springeZuRegion(s);
+  if(!treffer){
+    toast("Kein Street View im Spielgebiet gefunden – nutz die 🗺️ Weltkarte.");
+    return;
+  }
+  toast("📍 Startort: " + treffer.name + (S.settings.region && S.settings.region !== "welt" ? " · Region: " + regionName() : ""));
 }
 
 /* ---------- Fund ansehen / abstimmen ---------- */
@@ -1922,6 +2141,13 @@ async function zeigeFund(capId, review){
   votePanoObj.setPano(cap.panoId);
   votePanoObj.setPov({ heading: cap.pov.heading, pitch: cap.pov.pitch });
   votePanoObj.setZoom(cap.zoom || 1);
+  const fixVoteGroesse = () => {
+    google.maps.event.trigger(votePanoObj, "resize");
+    votePanoObj.setPov({ heading: cap.pov.heading, pitch: cap.pov.pitch });
+  };
+  requestAnimationFrame(fixVoteGroesse);
+  setTimeout(fixVoteGroesse, 120);
+  setTimeout(fixVoteGroesse, 400);
   const darf = !review && cap.status === "pending" && cap.player !== my.id && cap.votes[my.id] === undefined && S.phase === "playing";
   $("voteLeiste").classList.toggle("versteckt", !darf);
 }
@@ -1968,6 +2194,7 @@ async function oeffneKarte(){
         return;
       }
       schliesseModal("mKarte");
+      Klang.teleport();
       toast("Suche Street View in der Nähe …", null, 3000);
       const ok = await springeZu(la, ln);
       if(!ok) toast("Da ist kein Street View im Spielgebiet – probier eine andere Stelle.");
@@ -1993,10 +2220,12 @@ async function oeffneKarte(){
 
 async function zufallsOrt(){
   if(!pano){ toast("Street View lädt noch …"); return; }
+  Klang.teleport();
   const o = zufall(regionSpawns());
   toast("🎲 Ab nach " + o.name + " …", null, 3500);
-  const ok = await springeZu(o.lat, o.lng);
-  if(!ok) toast("Hat nicht geklappt – nochmal würfeln.");
+  const treffer = await springeZuRegion(o);
+  if(!treffer) toast("Hat nicht geklappt – nochmal würfeln.");
+  else if(treffer.name !== o.name) toast("📍 " + treffer.name);
 }
 
 /* ---------- Timer ---------- */
@@ -2009,6 +2238,13 @@ function aktualisiereTimer(){
   const sk = Math.floor((rest % 60000) / 1000);
   el.textContent = m + ":" + String(sk).padStart(2, "0");
   el.classList.toggle("knapp", rest < 60000 && rest > 0);
+  // Ticken in den letzten 10 Sekunden, genau einmal pro Sekunde
+  const restSek = Math.ceil(rest / 1000);
+  if(restSek > 0 && restSek <= 10){
+    if(restSek !== letzterTickSek){ letzterTickSek = restSek; Klang.tick(); }
+  }else{
+    letzterTickSek = -1;
+  }
 }
 setInterval(aktualisiereTimer, 500);
 
@@ -2197,6 +2433,7 @@ function init(){
       toast("🚧 Du bist außerhalb des Spielgebiets (" + regionName() + ") – hier zählt nichts.");
       return;
     }
+    Klang.fang();
     aktion({
       t: "capture",
       wort: S.raceWort,
@@ -2217,6 +2454,13 @@ function init(){
     $("fangleiste").classList.add("versteckt");
     if(S && S.phase === "playing") renderSpiel();
   });
+  $("btnSound").addEventListener("click", () => setzeKlang(!klangAn));
+  $("btnSoundLobby").addEventListener("click", () => setzeKlang(!klangAn));
+  rendereKlangKnoepfe();
+  // AudioContext darf erst nach einer Nutzeraktion starten
+  document.addEventListener("pointerdown", weckeAudio, { passive: true });
+  document.addEventListener("keydown", weckeAudio);
+
   $("btnKarte").addEventListener("click", oeffneKarte);
   $("btnZufall").addEventListener("click", zufallsOrt);
   $("btnBoardToggle").addEventListener("click", () => document.body.classList.toggle("seiteOffen"));
