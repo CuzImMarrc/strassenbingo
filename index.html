@@ -153,6 +153,19 @@ details code{background:var(--asphalt);padding:1px 5px;border-radius:4px;font-si
 .schalter input:checked + .knubbel{background:var(--gelb-tief)}
 .schalter input:checked + .knubbel::after{left:20px;background:var(--gelb)}
 .lobbyfuss{margin-top:22px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.wortkats{display:flex;align-items:center;gap:10px;flex-wrap:wrap;width:100%}
+.wortkatsTitel{font-weight:600;color:var(--text-dim)}
+.katChips{display:flex;gap:8px;flex-wrap:wrap}
+.einstellungen label.katChip{position:relative;cursor:pointer;display:inline-flex;gap:0}
+.katChip input{position:absolute;opacity:0;pointer-events:none}
+.katChip span{
+  padding:6px 13px;border:1px solid var(--linie);border-radius:999px;
+  background:var(--asphalt);color:var(--text-dim);font-weight:700;font-size:14px;
+  transition:background .15s,color .15s,border-color .15s;user-select:none;
+}
+.katChip input:checked + span{background:var(--gelb-tief);color:var(--gelb);border-color:var(--gelb)}
+.katChip input:disabled + span{opacity:.5;cursor:default}
+.katZahl{margin:0;white-space:nowrap}
 
 /* ---------- Spiel-Layout ---------- */
 .topbar{
@@ -393,22 +406,17 @@ details code{background:var(--asphalt);padding:1px 5px;border-radius:4px;font-si
             <option value="0">ohne Limit</option>
           </select>
         </label>
-        <label>Wörter
-          <select id="selListe">
-            <option value="klassisch" selected>Klassisch</option>
-            <option value="brainrot">Brainrot</option>
-            <option value="natur">Natur</option>
-            <option value="fahrzeuge">Fahrzeuge</option>
-            <option value="stadt">Stadt</option>
-            <option value="schwer">Schwer</option>
-            <option value="mix">Alles gemischt</option>
-          </select>
-        </label>
+        <div class="wortkats">
+          <span class="wortkatsTitel">Wörter</span>
+          <div id="listenAuswahl" class="katChips"></div>
+          <span id="wortZahl" class="hinweis katZahl"></span>
+        </div>
         <label>Region
           <select id="selRegion">
             <option value="welt" selected>Weltweit</option>
             <option value="huerth">Hürth</option>
             <option value="rheinerft">Rhein-Erft-Kreis</option>
+            <option value="norderstedt">Norderstedt</option>
             <option value="de">Deutschland</option>
             <option value="europa">Europa</option>
             <option value="nordamerika">Nordamerika</option>
@@ -569,14 +577,14 @@ const VOTE_FRIST_MS = 45000;
 const WORTLISTEN = {
   klassisch: [
   "Kirche","Brücke","Statue","Denkmal","Graffiti","Spielplatz","Ampel","Zebrastreifen",
-  "Kreisverkehr","Tunnel","Boot","Hafen","Leuchtturm","Fluss","See","Strand","Palme",
+  "Kreisverkehr","Tunnel","Hafen","Leuchtturm","Fluss","See","Palme",
   "Berge","Wald","Acker","Traktor","Windrad","Bauernhof","Kuh","Pferd","Schaf","Hund",
   "Bushaltestelle","Bahnhof","Bahngleise","Zug","Straßenbahn","Tankstelle","Supermarkt",
   "Kiosk","Apotheke","Friseur","Restaurant","Café","Hotel","Kirchturm","Friedhof",
   "Baustelle","Kran","Bagger","Baugerüst","Hochhaus","Wasserturm","Schornstein",
   "Solaranlage","Fußballplatz","Stadion","Basketballkorb","Schwimmbad","Rutsche",
   "Briefkasten","Telefonzelle","Hydrant","Springbrunnen","Flagge","Stoppschild",
-  "Ortsschild","Feuerwehr","Polizei","Rotes Auto","Gelbes Auto","LKW","Wohnmobil",
+  "Ortsschild","Feuerwehr","Rotes Auto","Gelbes Auto","LKW","Wohnmobil",
   "Motorrad","Fahrrad","Roller","Anhänger","Taxi","Bus","Mülltonne","Einkaufswagen",
   "Sitzbank","Laterne","Zaun","Gewächshaus","Weinberg","Windmühle","Burg","Rathaus",
   "Museum","Kino","Marktplatz","Parkhaus","Ladesäule","Fachwerkhaus","Kreuzung",
@@ -606,7 +614,7 @@ const WORTLISTEN = {
   "Kamera-Winker"
   ],
   natur: [
-  "See","Fluss","Bach","Teich","Wasserfall","Strand","Küste","Klippe","Berge",
+  "See","Fluss","Bach","Teich","Wasserfall","Küste","Klippe","Berge",
   "Berggipfel","Hügel","Tal","Wald","Lichtung","Wiese","Feld","Maisfeld",
   "Sonnenblumenfeld","Weinberg","Palme","Kaktus","Blühender Baum","Umgestürzter Baum",
   "Baumstumpf","Felsen","Höhle","Düne","Schnee","Vulkan","Insel","Schilf","Kuh",
@@ -620,7 +628,7 @@ const WORTLISTEN = {
   "Mähdrescher","Bagger","Kranwagen","Gabelstapler","Bus","Doppeldeckerbus",
   "Schulbus","Reisebus","Straßenbahn","Zug","Güterzug","Motorrad","Roller","Fahrrad",
   "Lastenrad","E-Scooter","Anhänger","Wohnmobil","Wohnwagen","Taxi","Polizeiauto",
-  "Krankenwagen","Feuerwehrauto","Quad","Boot","Fähre","Kanu","Flugzeug",
+  "Krankenwagen","Feuerwehrauto","Quad","Fähre","Kanu",
   "Hubschrauber","Heißluftballon"
   ],
   stadt: [
@@ -639,6 +647,12 @@ const WORTLISTEN = {
   "Hubschrauberlandeplatz","Sternwarte","Staudamm","Vulkan","Gletscher",
   "Heißluftballon","Doppeldeckerbus","Rote Telefonzelle","Sonnenuhr","Storchennest",
   "Torii","Pagode","Minarett","Obelisk","Pyramide","Totempfahl","Pferdekutsche"
+  ],
+  spezial: [
+  "Werbung","Innenraum","Gambling","Schaufensterpuppe","Schöne Landschaft","Flugzeug",
+  "Auto mit Sticker","Polizei","Strand","Regenschirm","Mülleimer","Knast",
+  "Rollstuhlfahrer","Mces","Starbucks","offenes Feuer","Dixiklo","Boot","Domain",
+  "2 Glatzen","Sandburg","Luxuswagen","Pokemon"
   ]
 };
 
@@ -650,6 +664,12 @@ const SPAWNS = [
   {name:"Hürth-Gleuel", lat:50.8840, lng:6.8220, r:"hu"},
   {name:"Brühl", lat:50.8280, lng:6.9040, r:"rek"},
   {name:"Wesseling", lat:50.8270, lng:6.9780, r:"rek"},
+  {name:"Norderstedt-Mitte", lat:53.7060, lng:9.9930, r:"nd"},
+  {name:"Norderstedt-Garstedt", lat:53.6870, lng:9.9840, r:"nd"},
+  {name:"Norderstedt-Friedrichsgabe", lat:53.7290, lng:9.9880, r:"nd"},
+  {name:"Norderstedt-Harksheide", lat:53.7100, lng:10.0090, r:"nd"},
+  {name:"Norderstedt-Glashütte", lat:53.6935, lng:10.0380, r:"nd"},
+  {name:"Norderstedt Herold-Center", lat:53.7000, lng:9.9880, r:"nd"},
   {name:"Frechen", lat:50.9110, lng:6.8120, r:"rek"},
   {name:"Kerpen", lat:50.8700, lng:6.6960, r:"rek"},
   {name:"Bergheim", lat:50.9550, lng:6.6400, r:"rek"},
@@ -726,6 +746,11 @@ const HUERTH_POLY = [
   [50.900,6.910],[50.885,6.915],[50.862,6.935],[50.845,6.905],[50.845,6.830],
   [50.870,6.780]
 ];
+const NORDERSTEDT_POLY = [
+  [53.7300,9.9340],[53.7520,9.9650],[53.7530,9.9950],[53.7400,10.0250],
+  [53.7220,10.0500],[53.7050,10.0600],[53.6930,10.0530],[53.6850,10.0330],
+  [53.6810,10.0080],[53.6825,9.9750],[53.6870,9.9520],[53.7020,9.9370]
+];
 const REK_POLY = [
   [51.070,6.720],[51.030,6.850],[50.930,6.860],[50.915,6.910],[50.860,7.005],
   [50.800,6.960],[50.745,6.770],[50.790,6.600],[50.900,6.480],[50.990,6.520]
@@ -737,12 +762,31 @@ const DE_POLY = [
   [51.05,5.87],[51.83,6.07],[52.43,6.99],[53.33,7.20]
 ];
 
+const KAT_NAMEN = {
+  klassisch: "Klassisch", brainrot: "Brainrot", natur: "Natur",
+  fahrzeuge: "Fahrzeuge", stadt: "Stadt", schwer: "Schwer", spezial: "Spezial"
+};
+
+/* Liefert immer eine gültige, nicht leere Kategorienliste */
+function aktiveListen(){
+  const roh = (S && S.settings && S.settings.listen) || [];
+  const gut = (Array.isArray(roh) ? roh : [roh]).filter(k => WORTLISTEN[k]);
+  return gut.length ? gut : ["klassisch"];
+}
+
+/* Wortpool aus allen gewählten Kategorien, dedupliziert */
+function wortPool(){
+  const alle = aktiveListen().map(k => WORTLISTEN[k]).flat();
+  return Array.from(new Set(alle));
+}
+
 const REGIONEN = {
   welt:        { name: "Weltweit", codes: null, formen: null },
   huerth:      { name: "Hürth", codes: ["hu"], formen: [{ poly: HUERTH_POLY }], klein: true },
   rheinerft:   { name: "Rhein-Erft-Kreis", codes: ["hu","rek"], formen: [{ poly: REK_POLY }], klein: true },
-  de:          { name: "Deutschland", codes: ["hu","rek","de"], formen: [{ poly: DE_POLY }] },
-  europa:      { name: "Europa", codes: ["hu","rek","de","at","ch","eu"], formen: [{ box: [34.50, -25.0, 71.50, 45.0] }] },
+  norderstedt: { name: "Norderstedt", codes: ["nd"], formen: [{ poly: NORDERSTEDT_POLY }], klein: true },
+  de:          { name: "Deutschland", codes: ["hu","rek","nd","de"], formen: [{ poly: DE_POLY }] },
+  europa:      { name: "Europa", codes: ["hu","rek","nd","de","at","ch","eu"], formen: [{ box: [34.50, -25.0, 71.50, 45.0] }] },
   nordamerika: { name: "Nordamerika", codes: ["na"], formen: [{ box: [7.0, -170.0, 83.0, -50.0] }] },
   suedamerika: { name: "Südamerika", codes: ["sa"], formen: [{ box: [-56.0, -82.0, 13.0, -33.0] }] },
   asien:       { name: "Asien", codes: ["as"], formen: [{ box: [-11.0, 45.0, 55.0, 150.0] }] },
@@ -1174,7 +1218,7 @@ function frischerZustand(code){
     phase: "lobby",
     code,
     hostId: my.id,
-    settings: { groesse: 4, minuten: 15, voting: true, lockout: false, liste: "klassisch", modus: "bingo", teams: false, punkteZiel: 10, region: "welt" },
+    settings: { groesse: 4, minuten: 15, voting: true, lockout: false, listen: ["klassisch"], modus: "bingo", teams: false, punkteZiel: 10, region: "welt" },
     players: {},
     order: [],
     board: [],
@@ -1431,9 +1475,14 @@ function beendeRunde(grund){
 
 function startRunde(){
   const n = S.settings.groesse;
-  let pool = WORTLISTEN[S.settings.liste] || WORTLISTEN.klassisch;
-  if(S.settings.liste === "mix") pool = Object.values(WORTLISTEN).flat();
-  pool = Array.from(new Set(pool));
+  const pool = wortPool();
+  // Zu kleiner Pool würde ein löchriges Board erzeugen (Reihen ohne Wörter = nie Bingo)
+  if(S.settings.modus !== "race" && pool.length < n * n){
+    toast("Zu wenige Wörter: gewählte Kategorien haben " + pool.length + " Begriffe, für " +
+      n + "×" + n + " brauchst du " + (n * n) + ". Kleineres Feld wählen oder Kategorie dazunehmen.",
+      null, 9000);
+    return;
+  }
   if(S.settings.teams) verteileTeams();
   S.captures = {};
   S.raceSkipVotes = {};
@@ -1841,11 +1890,12 @@ function renderLobby(){
   $("lblGroesse").classList.toggle("versteckt", race);
   $("lblLockout").classList.toggle("versteckt", race);
   $("lblPunkte").classList.toggle("versteckt", !race);
-  ["selGroesse", "selZeit", "selListe", "selModus", "selPunkte", "selRegion", "chkVoting", "chkLockout", "chkTeams"].forEach(x => { $(x).disabled = !isHost; });
+  ["selGroesse", "selZeit", "selModus", "selPunkte", "selRegion", "chkVoting", "chkLockout", "chkTeams"].forEach(x => { $(x).disabled = !isHost; });
+  rendereKategorien();
   if(!isHost){
     $("selGroesse").value = String(S.settings.groesse);
     $("selZeit").value = String(S.settings.minuten);
-    $("selListe").value = S.settings.liste || "klassisch";
+
     $("selModus").value = S.settings.modus || "bingo";
     $("selPunkte").value = String(S.settings.punkteZiel || 10);
     $("selRegion").value = S.settings.region || "welt";
@@ -2042,6 +2092,50 @@ function renderSpiel(){
   }
 
   aktualisiereTimer();
+}
+
+/* ---------- Wortkategorien ---------- */
+function baueKategorien(){
+  const wrap = $("listenAuswahl");
+  wrap.innerHTML = "";
+  for(const key of Object.keys(WORTLISTEN)){
+    const lab = document.createElement("label");
+    lab.className = "katChip";
+    const box = document.createElement("input");
+    box.type = "checkbox";
+    box.dataset.kat = key;
+    box.addEventListener("change", () => waehleKategorien());
+    const txt = document.createElement("span");
+    txt.textContent = KAT_NAMEN[key] || key;
+    lab.appendChild(box);
+    lab.appendChild(txt);
+    wrap.appendChild(lab);
+  }
+}
+
+function rendereKategorien(){
+  const gewaehlt = aktiveListen();
+  for(const box of $("listenAuswahl").querySelectorAll("input[data-kat]")){
+    box.checked = gewaehlt.includes(box.dataset.kat);
+    box.disabled = !isHost;
+  }
+  const anzahl = wortPool().length;
+  $("wortZahl").textContent = anzahl + " Wörter im Topf";
+}
+
+function waehleKategorien(){
+  if(!isHost || !S) return;
+  const gewaehlt = [];
+  for(const box of $("listenAuswahl").querySelectorAll("input[data-kat]")){
+    if(box.checked) gewaehlt.push(box.dataset.kat);
+  }
+  if(!gewaehlt.length){
+    toast("Mindestens eine Kategorie muss aktiv bleiben.");
+    rendereKategorien();
+    return;
+  }
+  S.settings.listen = gewaehlt;
+  broadcast();
 }
 
 /* ---------- Einfangen ---------- */
@@ -2399,9 +2493,6 @@ function init(){
   $("chkVoting").addEventListener("change", () => {
     if(isHost && S){ S.settings.voting = $("chkVoting").checked; broadcast(); }
   });
-  $("selListe").addEventListener("change", () => {
-    if(isHost && S){ S.settings.liste = $("selListe").value; broadcast(); }
-  });
   $("chkLockout").addEventListener("change", () => {
     if(isHost && S){ S.settings.lockout = $("chkLockout").checked; broadcast(); }
   });
@@ -2454,6 +2545,7 @@ function init(){
     $("fangleiste").classList.add("versteckt");
     if(S && S.phase === "playing") renderSpiel();
   });
+  baueKategorien();
   $("btnSound").addEventListener("click", () => setzeKlang(!klangAn));
   $("btnSoundLobby").addEventListener("click", () => setzeKlang(!klangAn));
   rendereKlangKnoepfe();
