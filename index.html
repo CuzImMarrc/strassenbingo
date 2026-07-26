@@ -180,6 +180,13 @@ details code{background:var(--asphalt);padding:1px 5px;border-radius:4px;font-si
 .eigenchip{font-weight:600}
 .abschnittzahl{color:var(--text-dim);font-weight:600;font-size:.9rem}
 .zuwenig{color:var(--rot);font-weight:700}
+.wortefeld{
+  width:100%;min-height:180px;resize:vertical;
+  background:var(--asphalt);border:1px solid var(--linie);border-radius:8px;
+  color:var(--text);padding:10px;font-family:inherit;font-size:14px;line-height:1.5;
+}
+.wortefeld:focus{outline:none;border-color:var(--gelb)}
+.wortebtns{display:flex;gap:8px;flex-wrap:wrap}
 
 /* ---------- Spiel-Layout ---------- */
 .topbar{
@@ -393,6 +400,7 @@ details code{background:var(--asphalt);padding:1px 5px;border-radius:4px;font-si
       <div class="eigeneform">
         <input id="inEigenes" type="text" maxlength="40" placeholder="z. B. Gelber Briefkasten" autocomplete="off">
         <button id="btnEigenes" class="btn klein">+ Hinzufügen</button>
+        <button id="btnWorteModal" class="btn klein">📋 Export / Import</button>
       </div>
       <div id="eigeneListe" class="chips eigeneliste"></div>
 
@@ -558,6 +566,20 @@ details code{background:var(--asphalt);padding:1px 5px;border-radius:4px;font-si
 </section>
 
 <!-- ============ Modals & Overlays ============ -->
+<div id="mWorte" class="modal versteckt">
+  <div class="modalbox">
+    <div class="modalkopf"><h3>📋 Wörter exportieren / importieren</h3><button class="schliessen" data-schliesst="mWorte">✕</button></div>
+    <p class="hinweis dicht">Ein Wort pro Zeile. Zum Sichern den Text kopieren – zum Einspielen hier einfügen und übernehmen.</p>
+    <textarea id="worteFeld" class="wortefeld" spellcheck="false" placeholder="Gelber Briefkasten&#10;Hundeschild&#10;Trampolin"></textarea>
+    <p id="worteInfo" class="hinweis dicht"></p>
+    <div class="wortebtns">
+      <button id="btnWorteKopieren" class="btn klein">📄 Kopieren</button>
+      <button id="btnWorteImport" class="btn klein primaer">⬆ Übernehmen</button>
+      <button id="btnWorteLeeren" class="btn klein versteckt">🗑 Alle löschen</button>
+    </div>
+  </div>
+</div>
+
 <div id="mStat" class="modal versteckt">
   <div class="modalbox">
     <div class="modalkopf"><h3>📊 Statistik</h3><button class="schliessen" data-schliesst="mStat">✕</button></div>
@@ -1715,6 +1737,34 @@ function amHost(von, m){
       break;
     }
 
+    case "wortimport": {
+      const p = S.players[von];
+      if(!p) break;
+      if(!S.eigeneWorte) S.eigeneWorte = [];
+      const liste = Array.isArray(m.texte) ? m.texte : [];
+      let neu = 0;
+      for(const roh of liste){
+        if(S.eigeneWorte.length >= EIGENE_MAX) break;
+        const text = String(roh || "").replace(/\s+/g, " ").trim().slice(0, EIGENE_LAENGE);
+        if(!text) continue;
+        const klein = text.toLowerCase();
+        if(S.eigeneWorte.some(x => x.w.toLowerCase() === klein)) continue;
+        if(Object.values(WORTLISTEN).flat().some(w => w.toLowerCase() === klein)) continue;
+        S.eigeneWorte.push({ w: text, von });
+        neu++;
+      }
+      if(neu) broadcast();
+      break;
+    }
+
+    case "wortleeren": {
+      // Nur der Host darf die ganze Sammlung leeren
+      if(von !== S.hostId) break;
+      S.eigeneWorte = [];
+      broadcast();
+      break;
+    }
+
     case "wortweg": {
       const p = S.players[von];
       if(!p || !S.eigeneWorte) break;
@@ -2412,6 +2462,62 @@ function sendeEigenes(){
   feld.focus();
 }
 
+/* ---------- Eigene Wörter: Export / Import ---------- */
+function oeffneWorteModal(){
+  const liste = eigeneWorte();
+  $("worteFeld").value = liste.join("\n");
+  $("worteInfo").textContent = liste.length
+    ? liste.length + (liste.length === 1 ? " Wort in der Sammlung." : " Wörter in der Sammlung.")
+    : "Noch nichts gesammelt – du kannst hier direkt eine Liste einfügen.";
+  $("btnWorteLeeren").classList.toggle("versteckt", !isHost || !liste.length);
+  oeffneModal("mWorte");
+}
+
+/* Zerlegt eingefügten Text: eine Zeile pro Wort, Kommas gelten auch als Trenner */
+function zerlegeWortliste(text){
+  return String(text || "")
+    .split(/[\n\r,;]+/)
+    // Aufzählungszeichen abstreifen – nur mit Trennzeichen dahinter,
+    // damit "3D-Drucker" und "2 Glatzen" unangetastet bleiben
+    .map(z => z.replace(/^\s*(?:[-*•]|\d+[.)])\s+/, ""))
+    .map(z => z.replace(/\s+/g, " ").trim())
+    .filter(Boolean);
+}
+
+function importiereWorte(){
+  const roh = zerlegeWortliste($("worteFeld").value);
+  if(!roh.length){ toast("Da steht nichts drin."); return; }
+  const vorhanden = new Set(eigeneWorte().map(w => w.toLowerCase()));
+  const fest = new Set(Object.values(WORTLISTEN).flat().map(w => w.toLowerCase()));
+  const gesehen = new Set();
+  const neu = [];
+  let dopplung = 0, inFesten = 0, zuLang = 0;
+  for(const wort of roh){
+    const text = wort.slice(0, EIGENE_LAENGE);
+    if(wort.length > EIGENE_LAENGE) zuLang++;
+    const klein = text.toLowerCase();
+    if(gesehen.has(klein) || vorhanden.has(klein)){ dopplung++; continue; }
+    if(fest.has(klein)){ inFesten++; continue; }
+    gesehen.add(klein);
+    neu.push(text);
+  }
+  const platz = EIGENE_MAX - eigeneWorte().length;
+  const zuViel = Math.max(0, neu.length - platz);
+  const senden = neu.slice(0, platz);
+  if(!senden.length){
+    toast("Nichts Neues dabei – alles schon vorhanden oder in festen Kategorien.");
+    return;
+  }
+  aktion({ t: "wortimport", texte: senden });
+  const teile = [senden.length + (senden.length === 1 ? " Wort übernommen" : " Wörter übernommen")];
+  if(dopplung) teile.push(dopplung + "× doppelt");
+  if(inFesten) teile.push(inFesten + "× schon in fester Kategorie");
+  if(zuLang) teile.push(zuLang + "× gekürzt");
+  if(zuViel) teile.push(zuViel + " über dem Limit");
+  toast("✅ " + teile.join(" · "), null, 6000);
+  schliesseModal("mWorte");
+}
+
 /* ---------- Wortkategorien ---------- */
 function baueKategorien(){
   const wrap = $("listenAuswahl");
@@ -2886,6 +2992,20 @@ function init(){
   });
   baueKategorien();
   $("btnEigenes").addEventListener("click", sendeEigenes);
+  $("btnWorteModal").addEventListener("click", oeffneWorteModal);
+  $("btnWorteImport").addEventListener("click", importiereWorte);
+  $("btnWorteKopieren").addEventListener("click", async () => {
+    const text = $("worteFeld").value.trim();
+    if(!text){ toast("Nichts zu kopieren."); return; }
+    if(await kopiere(text)) toast("📄 " + zerlegeWortliste(text).length + " Wörter kopiert.");
+    else toast("Kopieren hat nicht geklappt – markier den Text und nimm Strg+C.");
+  });
+  $("btnWorteLeeren").addEventListener("click", () => {
+    if(!isHost) return;
+    if(!confirm("Wirklich alle " + eigeneWorte().length + " eigenen Wörter löschen?")) return;
+    aktion({ t: "wortleeren" });
+    schliesseModal("mWorte");
+  });
   $("inEigenes").addEventListener("keydown", e => {
     if(e.key === "Enter"){ e.preventDefault(); sendeEigenes(); }
   });
