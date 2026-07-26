@@ -874,6 +874,23 @@ function aktiveListen(){
   return gut.length ? gut : ["klassisch"];
 }
 
+const ZEITJAGD_MIN = 10;      // Mindestwörter für die Zeitjagd
+const RACE_FAKTOR = 3;        // Race: Punkteziel × Faktor, damit sich Wörter nicht sofort wiederholen
+
+/* Wie viele Wörter der aktuelle Modus mindestens braucht */
+function noetigeWorte(){
+  if(!S) return 0;
+  if(istZeitjagd()) return ZEITJAGD_MIN;
+  if(S.settings.modus === "race") return (S.settings.punkteZiel || 10) * RACE_FAKTOR;
+  const n = S.settings.groesse;
+  return n * n;
+}
+function noetigText(){
+  if(istZeitjagd()) return "für die Zeitjagd";
+  if(S.settings.modus === "race") return "für ein Race bis " + (S.settings.punkteZiel || 10) + " Punkte";
+  return "für " + S.settings.groesse + "×" + S.settings.groesse;
+}
+
 /* Wortpool aus allen gewählten Kategorien, dedupliziert */
 function wortPool(){
   const alle = [];
@@ -1615,10 +1632,12 @@ function beendeRunde(grund){
 function startRunde(){
   const n = S.settings.groesse;
   const pool = wortPool();
-  // Zu kleiner Pool würde ein löchriges Board erzeugen (Reihen ohne Wörter = nie Bingo)
-  if(!istJagd() && pool.length < n * n){
-    toast("Zu wenige Wörter: gewählte Kategorien haben " + pool.length + " Begriffe, für " +
-      n + "×" + n + " brauchst du " + (n * n) + ". Kleineres Feld wählen oder Kategorie dazunehmen.",
+  // Gilt für alle Modi: ohne genug Wörter gibt es ein löchriges Board
+  // bzw. ein Race/Zeitjagd ganz ohne Jagdwort
+  const noetig = noetigeWorte();
+  if(pool.length < noetig){
+    toast("Zu wenige Wörter: gewählte Kategorien haben " + pool.length + " Begriffe, " +
+      noetigText() + " brauchst du " + noetig + ". Kategorie dazunehmen oder Einstellung ändern.",
       null, 9000);
     return;
   }
@@ -2547,10 +2566,10 @@ function rendereKategorien(){
   const eig = $("listenAuswahl").querySelector('input[data-kat="' + EIGENE_KAT + '"]');
   if(eig) eig.nextSibling.textContent = KAT_NAMEN[EIGENE_KAT] + " (" + eigeneWorte().length + ")";
   const anzahl = wortPool().length;
-  const n = S.settings.groesse;
-  const fehlt = !istJagd() && anzahl < n * n;
+  const noetig = noetigeWorte();
+  const fehlt = anzahl < noetig;
   $("wortZahl").textContent = anzahl + " Wörter im Topf" +
-    (fehlt ? " – für " + n + "×" + n + " fehlen noch " + (n * n - anzahl) : "");
+    (fehlt ? " – " + noetigText() + " fehlen noch " + (noetig - anzahl) : "");
   $("wortZahl").classList.toggle("zuwenig", fehlt);
 }
 
