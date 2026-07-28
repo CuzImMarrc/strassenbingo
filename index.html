@@ -2201,9 +2201,7 @@ function renderAll(){
   if(S.phase === "playing") renderSpiel();
   if(S.phase === "ended") renderEnde();
 
-  // In der Verortung setzt der Host den Ort – kein eigener Spawn-Sprung,
-  // sonst überschreibt der asynchrone Sprung das Rundenpanorama
-  if(phaseVorher !== "playing" && S.phase === "playing" && !istGeo()) betreteSpiel();
+  if(phaseVorher !== "playing" && S.phase === "playing") betreteSpiel();
   phaseVorher = S.phase;
 }
 
@@ -2842,6 +2840,15 @@ async function sucheGeoOrt(){
 async function naechsteGeoRunde(){
   if(!isHost || !S || !S.geo) return;
   if(S.geo.runde >= (S.settings.geoRunden || 5)){ beendeRunde("geo"); return; }
+  // Die Ortssuche braucht svService – der entsteht erst in initPano()
+  try{
+    await ensureMaps();
+    initPano();
+  }catch(e){
+    toast("⚠️ Google Maps lädt nicht – ohne gültigen Key keine Verortung.", null, 9000);
+    beendeRunde("geo");
+    return;
+  }
   S.geo.laedt = true;
   S.geo.aufgedeckt = false;
   S.geo.tipps = {};
@@ -3042,6 +3049,14 @@ async function betreteSpiel(){
     return;
   }
   initPano();
+  // Verortung: den Ort setzt der Host. Kein eigener Spawn-Sprung, sonst
+  // überschreibt der asynchrone Sprung das Rundenpanorama und der Toast
+  // verrät den Ortsnamen. Das Maps-Setup oben wird aber gebraucht.
+  if(istGeo()){
+    letzterGueltigerPano = null;
+    if(S.geo && S.geo.panoId) zeigeGeoPano();
+    return;
+  }
   const s = S && S.spawn;
   if(!s) return;
   letzterGueltigerPano = null;
