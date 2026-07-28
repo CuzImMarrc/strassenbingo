@@ -395,6 +395,7 @@ details code{background:var(--asphalt);padding:1px 5px;border-radius:4px;font-si
       <div id="lobbySpieler" class="chips"></div>
       <p id="teamHinweis" class="hinweis versteckt" style="margin-top:6px">Klick auf deinen Namen, um das Team zu wechseln (rotiert durch alle Teams).</p>
 
+      <div id="eigeneBereich">
       <h3 class="abschnitt">Eigene Wörter <span id="eigeneZahl" class="abschnittzahl"></span></h3>
       <p class="hinweis dicht">Jeder darf mitmachen – die Wörter landen in der Kategorie „Eigene".</p>
       <div class="eigeneform">
@@ -403,6 +404,7 @@ details code{background:var(--asphalt);padding:1px 5px;border-radius:4px;font-si
         <button id="btnWorteModal" class="btn klein">📋 Export / Import</button>
       </div>
       <div id="eigeneListe" class="chips eigeneliste"></div>
+      </div>
 
       <h3 class="abschnitt">Einstellungen</h3>
       <div class="einstellungen">
@@ -411,6 +413,7 @@ details code{background:var(--asphalt);padding:1px 5px;border-radius:4px;font-si
             <option value="bingo" selected>Bingo</option>
             <option value="race">Race</option>
             <option value="zeitjagd">Zeitjagd</option>
+            <option value="geo">Verortung</option>
           </select>
         </label>
         <label id="lblGroesse">Feld
@@ -440,11 +443,26 @@ details code{background:var(--asphalt);padding:1px 5px;border-radius:4px;font-si
             <option value="0">ohne Limit</option>
           </select>
         </label>
-        <div class="wortkats">
+        <div class="wortkats" id="wortBereich">
           <span class="wortkatsTitel">Wörter</span>
           <div id="listenAuswahl" class="katChips"></div>
           <span id="wortZahl" class="hinweis katZahl"></span>
         </div>
+        <label id="lblGeoRunden" class="versteckt">Runden
+          <select id="selGeoRunden">
+            <option value="3">3 Runden</option>
+            <option value="5" selected>5 Runden</option>
+            <option value="10">10 Runden</option>
+          </select>
+        </label>
+        <label id="lblGeoZeit" class="versteckt">Zeit pro Runde
+          <select id="selGeoZeit">
+            <option value="45">45 s</option>
+            <option value="90" selected>90 s</option>
+            <option value="180">3 min</option>
+            <option value="0">ohne Limit</option>
+          </select>
+        </label>
         <label id="lblTeamzahl" class="versteckt">Teams
           <select id="selTeamzahl">
             <option value="2" selected>2 Teams</option>
@@ -522,6 +540,14 @@ details code{background:var(--asphalt);padding:1px 5px;border-radius:4px;font-si
         <button id="btnRaceSkip" class="btn klein versteckt">Wort überspringen</button>
         <div id="raceStand" class="racestand"></div>
       </div>
+      <div id="geoPanel" class="racepanel versteckt">
+        <div class="racelabel" id="geoLabel">Wo bist du?</div>
+        <div id="geoRunde" class="racewort">–</div>
+        <button id="btnGeoKarte" class="btn primaer">🗺️ Auf der Karte tippen</button>
+        <button id="btnGeoFest" class="btn primaer versteckt">✅ Tipp abgeben</button>
+        <button id="btnGeoWeiter" class="btn primaer versteckt">▶ Nächste Runde</button>
+        <div id="geoStand" class="racestand"></div>
+      </div>
       <div id="board" class="board"></div>
       <div id="fangleiste" class="fangleiste versteckt">
         <span id="fangText"></span>
@@ -590,8 +616,8 @@ details code{background:var(--asphalt);padding:1px 5px;border-radius:4px;font-si
 
 <div id="mKarte" class="modal versteckt">
   <div class="modalbox gross">
-    <div class="modalkopf"><h3>Wohin soll’s gehen?</h3><button class="schliessen" data-schliesst="mKarte">✕</button></div>
-    <p class="hinweis dicht">Klick auf die Karte – du landest im nächstgelegenen Street-View-Punkt.</p>
+    <div class="modalkopf"><h3 id="karteTitel">Wohin soll’s gehen?</h3><button class="schliessen" data-schliesst="mKarte">✕</button></div>
+    <p id="karteHinweis" class="hinweis dicht">Klick auf die Karte – du landest im nächstgelegenen Street-View-Punkt.</p>
     <div id="teleKarte" class="telekarte"></div>
   </div>
 </div>
@@ -735,7 +761,10 @@ const SPAWNS = [
   {name:"Hürth-Efferen", lat:50.9020, lng:6.8970, r:"hu"},
   {name:"Alt-Hürth", lat:50.8690, lng:6.8550, r:"hu"},
   {name:"Hürth-Fischenich", lat:50.8560, lng:6.9170, r:"hu"},
-  {name:"Hürth-Gleuel", lat:50.8840, lng:6.8220, r:"hu"},
+  {name:"Hürth-Gleuel", lat:50.8894, lng:6.8349, r:"hu"},
+  {name:"Hürth-Sielsdorf", lat:50.9023, lng:6.8504, r:"hu"},
+  {name:"Hürth-Stotzheim", lat:50.8955, lng:6.8659, r:"hu"},
+  {name:"Hürth-Alstädten", lat:50.8829, lng:6.8563, r:"hu"},
   {name:"Brühl", lat:50.8280, lng:6.9040, r:"rek"},
   {name:"Wesseling", lat:50.8270, lng:6.9780, r:"rek"},
   {name:"Norderstedt-Mitte", lat:53.7060, lng:9.9930, r:"nd"},
@@ -819,9 +848,9 @@ const SPAWNS = [
 ];
 
 const HUERTH_POLY = [
-  [50.888,6.792],[50.896,6.828],[50.899,6.850],[50.9045,6.884],[50.9060,6.899],
-  [50.900,6.910],[50.885,6.915],[50.862,6.935],[50.845,6.905],[50.845,6.830],
-  [50.870,6.780]
+  [50.888,6.792],[50.894,6.818],[50.896,6.834],[50.9010,6.845],[50.9070,6.855],
+  [50.9065,6.875],[50.9060,6.899],[50.900,6.910],[50.885,6.915],[50.862,6.935],
+  [50.845,6.905],[50.845,6.830],[50.870,6.780]
 ];
 const NORDERSTEDT_POLY = [
   [53.7300,9.9340],[53.7520,9.9650],[53.7530,9.9950],[53.7400,10.0250],
@@ -867,6 +896,46 @@ function istJagd(m){
 function istZeitjagd(){
   return !!(S && S.settings && S.settings.modus === "zeitjagd");
 }
+/* Verortung: alle sehen denselben Ort und tippen ihn auf der Karte */
+function istGeo(m){
+  const x = m || (S && S.settings && S.settings.modus);
+  return x === "geo";
+}
+/* Modi, in denen Punkte statt abgehakter Felder zählen */
+function punkteModus(){
+  return istJagd() || istGeo();
+}
+
+/* --- Verortung: Entfernung und Punkte --- */
+const GEO_MAX = 5000;   // Punkte bei Volltreffer
+
+function entfernungKm(lat1, lng1, lat2, lng2){
+  const R = 6371, rad = Math.PI / 180;
+  const dLat = (lat2 - lat1) * rad, dLng = (lng2 - lng1) * rad;
+  const a = Math.sin(dLat / 2) ** 2 +
+    Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.min(1, Math.sqrt(a)));
+}
+
+/* Maßstab richtet sich nach der Regionsgröße – in Hürth zählen Meter,
+   weltweit erst Hunderte Kilometer */
+function geoSkala(){
+  const b = regionBounds();
+  if(!b) return 1500;
+  const diag = entfernungKm(b.south, b.west, b.north, b.east);
+  return Math.max(0.4, diag / 12);
+}
+
+function geoPunkte(distKm){
+  return Math.max(0, Math.round(GEO_MAX * Math.exp(-distKm / geoSkala())));
+}
+
+function distanzText(km){
+  if(km < 1) return Math.round(km * 1000) + " m";
+  if(km < 10) return km.toFixed(2).replace(".", ",") + " km";
+  if(km < 100) return km.toFixed(1).replace(".", ",") + " km";
+  return Math.round(km) + " km";
+}
 
 function aktiveListen(){
   const roh = (S && S.settings && S.settings.listen) || [];
@@ -880,12 +949,14 @@ const RACE_FAKTOR = 3;        // Race: Punkteziel × Faktor, damit sich Wörter 
 /* Wie viele Wörter der aktuelle Modus mindestens braucht */
 function noetigeWorte(){
   if(!S) return 0;
+  if(istGeo()) return 0;              // Verortung braucht gar keine Wörter
   if(istZeitjagd()) return ZEITJAGD_MIN;
   if(S.settings.modus === "race") return (S.settings.punkteZiel || 10) * RACE_FAKTOR;
   const n = S.settings.groesse;
   return n * n;
 }
 function noetigText(){
+  if(istGeo()) return "für die Verortung";
   if(istZeitjagd()) return "für die Zeitjagd";
   if(S.settings.modus === "race") return "für ein Race bis " + (S.settings.punkteZiel || 10) + " Punkte";
   return "für " + S.settings.groesse + "×" + S.settings.groesse;
@@ -1051,6 +1122,7 @@ let joinTimeout = null, wurdeGekickt = false;
 
 let mapsPromise = null, pano = null, svService = null;
 let teleMap = null, teleMarker = null, votePanoObj = null, letzteKartenRegion = null;
+let geoTipp = null, geoMarker = null, geoZeichen = [];
 let gewaehltesWort = null, aktuellFundId = null;
 let letzterGueltigerPano = null, grenzeArbeitet = false, letzteGrenzWarnung = 0;
 let reviewListe = [], reviewIndex = -1;
@@ -1363,7 +1435,8 @@ function frischerZustand(code){
     phase: "lobby",
     code,
     hostId: my.id,
-    settings: { groesse: 4, minuten: 15, voting: true, lockout: false, listen: ["klassisch"], modus: "bingo", zeitjagdStart: 90, zeitjagdBonus: 30, teamZahl: 2, teams: false, punkteZiel: 10, region: "welt" },
+    settings: { groesse: 4, minuten: 15, voting: true, lockout: false, listen: ["klassisch"], modus: "bingo", zeitjagdStart: 90, zeitjagdBonus: 30, teamZahl: 2,
+      geoRunden: 5, geoZeit: 90, teams: false, punkteZiel: 10, region: "welt" },
     players: {},
     order: [],
     board: [],
@@ -1379,7 +1452,8 @@ function frischerZustand(code){
     winner: null,
     winReason: "",
     statistik: { runden: 0, spieler: {} },
-    eigeneWorte: []
+    eigeneWorte: [],
+    geo: null
   };
 }
 
@@ -1457,7 +1531,7 @@ function teamVon(id){ return (S.players[id] || {}).team || null; }
 function teamMitglieder(team){ return S.order.filter(id => S.players[id].team === team); }
 
 function spielerWert(id){
-  return istJagd() ? (S.players[id].punkte || 0) : Object.keys(S.players[id].done).length;
+  return punkteModus() ? (S.players[id].punkte || 0) : Object.keys(S.players[id].done).length;
 }
 
 function teamGesamt(team){
@@ -1648,7 +1722,11 @@ function startRunde(){
     const p = S.players[id];
     p.done = {}; p.pending = {}; p.lastDoneAt = 0; p.punkte = 0;
   }
-  if(istJagd()){
+  if(istGeo()){
+    S.board = [];
+    S.racePool = []; S.raceBenutzt = []; S.raceWort = null;
+    S.geo = { runde: 0, panoId: "", lat: 0, lng: 0, tipps: {}, aufgedeckt: false, laedt: true };
+  }else if(istJagd()){
     S.board = [];
     S.racePool = pool.slice();
     S.raceBenutzt = [];
@@ -1660,6 +1738,14 @@ function startRunde(){
   S.spawn = zufall(regionSpawns());
   S.winner = null; S.winReason = "";
   S.startAt = Date.now();
+  if(istGeo()){
+    S.phase = "playing";
+    S.winner = null; S.winReason = "";
+    S.endsAt = 0;
+    broadcast();
+    naechsteGeoRunde();
+    return;
+  }
   S.endsAt = istZeitjagd()
     ? Date.now() + (S.settings.zeitjagdStart || 90) * 1000
     : (S.settings.minuten > 0 ? Date.now() + S.settings.minuten * 60000 : 0);
@@ -1756,6 +1842,35 @@ function amHost(von, m){
       break;
     }
 
+    case "tipp": {
+      if(!istGeo() || !S.geo || S.geo.aufgedeckt || S.geo.laedt) break;
+      if(S.phase !== "playing") break;
+      const alt = S.geo.tipps[von];
+      if(alt && alt.fest) break;                       // schon bestätigt
+      const la = +m.lat, ln = +m.lng;
+      if(!isFinite(la) || !isFinite(ln)) break;
+      S.geo.tipps[von] = { lat: la, lng: ln, fest: false };
+      broadcast();
+      break;
+    }
+
+    case "tippfest": {
+      if(!istGeo() || !S.geo || S.geo.aufgedeckt || S.geo.laedt) break;
+      if(S.phase !== "playing") break;
+      const t = S.geo.tipps[von];
+      if(!t || t.fest) break;
+      t.fest = true;
+      if(alleGeoFertig()) deckeGeoAuf();
+      else broadcast();
+      break;
+    }
+
+    case "geoweiter": {
+      if(von !== S.hostId || !istGeo() || !S.geo || !S.geo.aufgedeckt) break;
+      naechsteGeoRunde();
+      break;
+    }
+
     case "wortimport": {
       const p = S.players[von];
       if(!p) break;
@@ -1826,8 +1941,17 @@ function tickHost(){
       dirty = true;
     }
   }
-  if(!istJagd() && S.settings.lockout && S.board.length && S.board.every(w => S.order.some(id => S.players[id].done[w]))){
+  if(!istJagd() && !istGeo() && S.settings.lockout && S.board.length && S.board.every(w => S.order.some(id => S.players[id].done[w]))){
     beendeRunde("voll");
+    return;
+  }
+  if(istGeo()){
+    // In der Verortung beendet der Timer nur die Tipp-Phase, nicht das Spiel
+    if(S.geo && !S.geo.aufgedeckt && !S.geo.laedt && S.endsAt && jetzt >= S.endsAt){
+      deckeGeoAuf();
+      return;
+    }
+    if(dirty) broadcast();
     return;
   }
   if(S.phase === "playing" && S.endsAt && jetzt >= S.endsAt){
@@ -1982,6 +2106,31 @@ function verarbeiteDiff(alt){
     Klang.bingo();
   }
   if(alt.phase === "lobby" && S.phase === "playing") Klang.start();
+
+  if(istGeo() && S.geo){
+    const altGeo = alt.geo || {};
+    if(S.geo.panoId && S.geo.panoId !== altGeo.panoId){
+      geoTipp = null;
+      leereGeoZeichen();
+      if(geoMarker) geoMarker.setMap(null);
+      schliesseModal("mKarte");
+      zeigeGeoPano();
+      Klang.neuesWort();
+      toast("🧭 Runde " + S.geo.runde + " – wo bist du?", null, 4000);
+    }
+    if(S.geo.aufgedeckt && !altGeo.aufgedeckt){
+      const meiner = S.geo.tipps[my.id];
+      if(meiner && meiner.punkte !== undefined){
+        Klang.ok();
+        toast("📍 " + distanzText(meiner.dist) + " daneben – " + meiner.punkte + " Punkte", null, 6000);
+      }else{
+        Klang.nein();
+        toast("⏱️ Zeit um – ohne Tipp gibt es keine Punkte.", null, 5000);
+      }
+      zeigeGeoAufloesung();
+    }
+  }
+  if(!istGeo() && alt.settings && alt.settings.modus === "geo") loesePanoSperre();
   // Spieler kommen und gehen
   const altOrder = alt.order || [];
   const neuOrder = S.order || [];
@@ -2052,7 +2201,9 @@ function renderAll(){
   if(S.phase === "playing") renderSpiel();
   if(S.phase === "ended") renderEnde();
 
-  if(phaseVorher !== "playing" && S.phase === "playing") betreteSpiel();
+  // In der Verortung setzt der Host den Ort – kein eigener Spawn-Sprung,
+  // sonst überschreibt der asynchrone Sprung das Rundenpanorama
+  if(phaseVorher !== "playing" && S.phase === "playing" && !istGeo()) betreteSpiel();
   phaseVorher = S.phase;
 }
 
@@ -2110,13 +2261,21 @@ function renderLobby(){
   $("lobbyWarten").classList.toggle("versteckt", isHost);
   const jagd = istJagd();
   const zj = istZeitjagd();
-  $("lblGroesse").classList.toggle("versteckt", jagd);
-  $("lblLockout").classList.toggle("versteckt", jagd);
+  const geo = istGeo();
+  $("lblGroesse").classList.toggle("versteckt", jagd || geo);
+  $("lblLockout").classList.toggle("versteckt", jagd || geo);
   $("lblPunkte").classList.toggle("versteckt", S.settings.modus !== "race");
   $("lblJagdzeit").classList.toggle("versteckt", !zj);
-  $("lblZeit").classList.toggle("versteckt", zj);
-  $("modusHinweis").classList.toggle("versteckt", !zj);
-  ["selGroesse", "selZeit", "selModus", "selPunkte", "selJagdzeit", "selTeamzahl", "selRegion", "chkVoting", "chkLockout", "chkTeams"].forEach(x => { $(x).disabled = !isHost; });
+  $("lblZeit").classList.toggle("versteckt", zj || geo);
+  $("lblGeoRunden").classList.toggle("versteckt", !geo);
+  $("lblGeoZeit").classList.toggle("versteckt", !geo);
+  $("modusHinweis").classList.toggle("versteckt", !zj && !geo);
+  $("modusHinweis").innerHTML = geo
+    ? "🧭 Verortung: Alle landen am selben unbekannten Ort. Umsehen ja, weglaufen nein – tippt auf der Karte, wo ihr seid. Je näher, desto mehr Punkte (max. 5000). Ortsnamen und Straßenschilder sind ausgeblendet."
+    : "⏱️ Zeitjagd: Alle jagen dasselbe Wort gegen eine laufende Uhr. Jeder gewertete Fund bringt <b>+30 Sekunden</b> für alle – die Runde endet, wenn die Zeit abläuft. Es gewinnt, wer die meisten Funde hat.";
+  $("eigeneBereich").classList.toggle("versteckt", geo);
+  $("wortBereich").classList.toggle("versteckt", geo);
+  ["selGroesse", "selZeit", "selModus", "selPunkte", "selJagdzeit", "selTeamzahl", "selGeoRunden", "selGeoZeit", "selRegion", "chkVoting", "chkLockout", "chkTeams"].forEach(x => { $(x).disabled = !isHost; });
   rendereKategorien();
   rendereEigene();
   if(!isHost){
@@ -2131,6 +2290,8 @@ function renderLobby(){
     $("chkLockout").checked = !!S.settings.lockout;
     $("chkTeams").checked = !!S.settings.teams;
     $("selTeamzahl").value = String(S.settings.teamZahl || 2);
+    $("selGeoRunden").value = String(S.settings.geoRunden || 5);
+    $("selGeoZeit").value = String(S.settings.geoZeit === 0 ? 0 : (S.settings.geoZeit || 90));
   }
 }
 
@@ -2138,10 +2299,15 @@ function renderSpiel(){
   if(!S) return;
   $("btnBeenden").classList.toggle("versteckt", !isHost);
 
+  const geo = istGeo();
   const race = istJagd();
   const teams = S.settings.teams;
   $("racePanel").classList.toggle("versteckt", !race);
-  $("board").classList.toggle("versteckt", race);
+  $("geoPanel").classList.toggle("versteckt", !geo);
+  $("board").classList.toggle("versteckt", race || geo);
+  $("btnKarte").classList.toggle("versteckt", geo);
+  $("btnZufall").classList.toggle("versteckt", geo);
+  if(geo){ gewaehltesWort = null; $("fangleiste").classList.add("versteckt"); rendereGeo(); }
   if(race){
     gewaehltesWort = null;
     $("fangleiste").classList.add("versteckt");
@@ -2481,6 +2647,245 @@ function sendeEigenes(){
   feld.focus();
 }
 
+/* ---------- Verortung: Karte ---------- */
+function leereGeoZeichen(){
+  for(const z of geoZeichen) z.setMap(null);
+  geoZeichen = [];
+}
+
+function setzeGeoMarker(lat, lng){
+  if(!teleMap) return;
+  if(!geoMarker){
+    geoMarker = new google.maps.Marker({
+      map: teleMap,
+      title: "Dein Tipp",
+      icon: {
+        path: google.maps.SymbolPath.CIRCLE,
+        scale: 9, fillColor: "#F7C948", fillOpacity: 1,
+        strokeColor: "#1E232B", strokeWeight: 2
+      }
+    });
+  }
+  geoMarker.setMap(teleMap);
+  geoMarker.setPosition({ lat, lng });
+}
+
+/* Zeigt echten Ort, alle Tipps und die Luftlinien dazwischen */
+function zeigeGeoAufloesung(){
+  if(!S.geo || !S.geo.aufgedeckt) return;
+  oeffneKarte();
+  setTimeout(() => {
+    if(!teleMap) return;
+    leereGeoZeichen();
+    if(geoMarker) geoMarker.setMap(null);
+    const ziel = { lat: S.geo.lat, lng: S.geo.lng };
+    const grenzen = new google.maps.LatLngBounds();
+    grenzen.extend(ziel);
+    geoZeichen.push(new google.maps.Marker({
+      map: teleMap, position: ziel, title: "Hier warst du wirklich", zIndex: 99,
+      icon: {
+        path: google.maps.SymbolPath.CIRCLE,
+        scale: 11, fillColor: "#F7C948", fillOpacity: 1,
+        strokeColor: "#1E232B", strokeWeight: 3
+      }
+    }));
+    for(const id of S.order){
+      const t = S.geo.tipps[id];
+      const sp = S.players[id];
+      if(!t || typeof t.lat !== "number" || !sp) continue;
+      const tp = { lat: t.lat, lng: t.lng };
+      grenzen.extend(tp);
+      geoZeichen.push(new google.maps.Marker({
+        map: teleMap, position: tp,
+        title: sp.name + " – " + distanzText(t.dist || 0) + " daneben",
+        icon: {
+          path: google.maps.SymbolPath.CIRCLE,
+          scale: 7, fillColor: sp.farbe, fillOpacity: 1,
+          strokeColor: "#1E232B", strokeWeight: 2
+        }
+      }));
+      geoZeichen.push(new google.maps.Polyline({
+        map: teleMap, path: [tp, ziel],
+        strokeColor: sp.farbe, strokeOpacity: 0.75, strokeWeight: 2
+      }));
+    }
+    teleMap.setOptions({ restriction: null });
+    google.maps.event.trigger(teleMap, "resize");
+    teleMap.fitBounds(grenzen, 60);
+  }, 260);
+}
+
+/* ---------- Verortung: Anzeige ---------- */
+function rendereGeo(){
+  const g = S.geo;
+  const runden = S.settings.geoRunden || 5;
+  if(!g){ $("geoRunde").textContent = "–"; return; }
+  const meiner = g.tipps[my.id];
+
+  if(g.laedt){
+    $("geoLabel").textContent = "Neuer Ort";
+    $("geoRunde").textContent = "wird gesucht …";
+    $("btnGeoKarte").classList.add("versteckt");
+    $("btnGeoFest").classList.add("versteckt");
+    $("btnGeoWeiter").classList.add("versteckt");
+    $("geoStand").innerHTML = "";
+    return;
+  }
+
+  $("geoRunde").textContent = "Runde " + g.runde + " / " + runden;
+
+  if(g.aufgedeckt){
+    $("geoLabel").textContent = "Aufgelöst";
+    $("btnGeoKarte").classList.remove("versteckt");
+    $("btnGeoKarte").textContent = "🗺️ Auflösung ansehen";
+    $("btnGeoFest").classList.add("versteckt");
+    const letzte = g.runde >= runden;
+    $("btnGeoWeiter").classList.toggle("versteckt", !isHost);
+    $("btnGeoWeiter").textContent = letzte ? "🏁 Endstand" : "▶ Nächste Runde";
+  }else{
+    $("geoLabel").textContent = meiner && meiner.fest ? "Tipp abgegeben" : "Wo bist du?";
+    $("btnGeoKarte").classList.remove("versteckt");
+    $("btnGeoKarte").textContent = meiner ? "🗺️ Tipp ändern" : "🗺️ Auf der Karte tippen";
+    $("btnGeoKarte").disabled = !!(meiner && meiner.fest);
+    $("btnGeoFest").classList.toggle("versteckt", !meiner || meiner.fest);
+    $("btnGeoWeiter").classList.add("versteckt");
+  }
+
+  // Stand: während der Runde nur wer schon fertig ist, danach die Auswertung
+  const box = $("geoStand");
+  box.innerHTML = "";
+  const zeilen = S.order.map(id => ({ id, p: S.players[id], t: g.tipps[id] }));
+  if(g.aufgedeckt){
+    zeilen.sort((a, b) => ((b.t && b.t.punkte) || 0) - ((a.t && a.t.punkte) || 0));
+    for(const z of zeilen){
+      const row = document.createElement("div");
+      row.style.color = z.p.farbe;
+      row.textContent = (S.settings.teams ? TEAMEMOJI[teamNorm(z.p.team)] + " " : "") + z.p.name + ": " +
+        (z.t && z.t.punkte !== undefined
+          ? z.t.punkte + " Pkt · " + distanzText(z.t.dist)
+          : "kein Tipp") +
+        "  (gesamt " + (z.p.punkte || 0) + ")";
+      box.appendChild(row);
+    }
+  }else{
+    const fertig = zeilen.filter(z => z.t && z.t.fest).length;
+    const aktiv = S.order.filter(id => S.players[id].connected).length;
+    const row = document.createElement("div");
+    row.textContent = fertig + " / " + aktiv + " haben getippt";
+    box.appendChild(row);
+    for(const z of zeilen){
+      if(!z.t || !z.t.fest) continue;
+      const r = document.createElement("div");
+      r.style.color = z.p.farbe;
+      r.textContent = "✔ " + z.p.name;
+      box.appendChild(r);
+    }
+  }
+}
+
+/* Panorama auf den Rundenort setzen und dichtmachen */
+function zeigeGeoPano(){
+  if(!pano || !S.geo || !S.geo.panoId) return;
+  grenzeArbeitet = true;
+  pano.setOptions({
+    linksControl: false,      // kein Weglaufen
+    showRoadLabels: false,    // keine Straßennamen
+    addressControl: false,
+    clickToGo: false,
+    disableDoubleClickZoom: false
+  });
+  pano.setPano(S.geo.panoId);
+  pano.setPov({ heading: Math.random() * 360, pitch: 0 });
+  pano.setZoom(0);
+  setTimeout(() => { grenzeArbeitet = false; }, 400);
+}
+
+/* Nach dem Verortungsmodus wieder normal bedienbar machen */
+function loesePanoSperre(){
+  if(!pano) return;
+  pano.setOptions({ linksControl: true, showRoadLabels: true, clickToGo: true });
+}
+
+/* ---------- Verortung: Rundenablauf (nur Host) ---------- */
+
+/* Sucht einen Street-View-Ort in der Region – gestreut, damit nicht
+   immer dieselbe Ecke drankommt */
+async function sucheGeoOrt(){
+  const klein = !!aktiveRegion().klein;
+  const streu = klein ? 0.014 : 0.35;
+  const radien = klein ? [400, 1200] : [3000, 10000];
+  const kandidaten = regionSpawns().slice();
+  mischen(kandidaten);
+  for(const s of kandidaten.slice(0, 8)){
+    for(let v = 0; v < 3; v++){
+      const la = s.lat + (Math.random() * 2 - 1) * streu;
+      const ln = s.lng + (Math.random() * 2 - 1) * streu;
+      if(!inRegion(la, ln)) continue;
+      const d = await findePano(la, ln, radien);
+      const pos = d && d.location && d.location.latLng;
+      if(pos && inRegion(pos.lat(), pos.lng())){
+        return { panoId: d.location.pano, lat: pos.lat(), lng: pos.lng() };
+      }
+    }
+  }
+  // Notnagel: direkt auf einem Spawn
+  for(const s of kandidaten){
+    const d = await findePano(s.lat, s.lng, klein ? [300, 900] : [2000, 8000]);
+    const pos = d && d.location && d.location.latLng;
+    if(pos && inRegion(pos.lat(), pos.lng())){
+      return { panoId: d.location.pano, lat: pos.lat(), lng: pos.lng() };
+    }
+  }
+  return null;
+}
+
+async function naechsteGeoRunde(){
+  if(!isHost || !S || !S.geo) return;
+  if(S.geo.runde >= (S.settings.geoRunden || 5)){ beendeRunde("geo"); return; }
+  S.geo.laedt = true;
+  S.geo.aufgedeckt = false;
+  S.geo.tipps = {};
+  S.endsAt = 0;
+  broadcast();
+  const ort = await sucheGeoOrt();
+  if(!ort){
+    toast("Kein Street View in dieser Region gefunden – such dir eine größere aus.", null, 8000);
+    beendeRunde("geo");
+    return;
+  }
+  S.geo.runde++;
+  S.geo.panoId = ort.panoId;
+  S.geo.lat = ort.lat;
+  S.geo.lng = ort.lng;
+  S.geo.laedt = false;
+  S.startAt = Date.now();
+  S.endsAt = (S.settings.geoZeit || 0) > 0 ? Date.now() + S.settings.geoZeit * 1000 : 0;
+  broadcast();
+}
+
+/* Wertet alle Tipps aus und deckt auf */
+function deckeGeoAuf(){
+  if(!S.geo || S.geo.aufgedeckt) return;
+  S.geo.aufgedeckt = true;
+  S.endsAt = 0;
+  for(const id of S.order){
+    const t = S.geo.tipps[id];
+    if(!t || typeof t.lat !== "number"){ continue; }
+    t.dist = entfernungKm(t.lat, t.lng, S.geo.lat, S.geo.lng);
+    t.punkte = geoPunkte(t.dist);
+    const p = S.players[id];
+    if(p) p.punkte = (p.punkte || 0) + t.punkte;
+  }
+  broadcast();
+}
+
+/* Sind alle verbundenen Spieler fertig? */
+function alleGeoFertig(){
+  const aktiv = S.order.filter(id => S.players[id].connected);
+  if(!aktiv.length) return false;
+  return aktiv.every(id => S.geo.tipps[id] && S.geo.tipps[id].fest);
+}
+
 /* ---------- Eigene Wörter: Export / Import ---------- */
 function oeffneWorteModal(){
   const liste = eigeneWorte();
@@ -2733,6 +3138,16 @@ async function oeffneKarte(){
     teleMarker = new google.maps.Marker({ map: teleMap });
     teleMap.addListener("click", async ev => {
       const la = ev.latLng.lat(), ln = ev.latLng.lng();
+      // Im Verortungsmodus setzt der Klick den Tipp statt zu teleportieren
+      if(istGeo()){
+        if(!S.geo || S.geo.aufgedeckt || S.geo.laedt) return;
+        const meiner = S.geo.tipps[my.id];
+        if(meiner && meiner.fest){ toast("Dein Tipp steht schon fest."); return; }
+        geoTipp = { lat: la, lng: ln };
+        setzeGeoMarker(la, ln);
+        aktion({ t: "tipp", lat: la, lng: ln });
+        return;
+      }
       if(!inRegion(la, ln)){
         toast("🚧 Außerhalb des Spielgebiets – Region: " + regionName());
         return;
@@ -2744,8 +3159,19 @@ async function oeffneKarte(){
       if(!ok) toast("Da ist kein Street View im Spielgebiet – probier eine andere Stelle.");
     });
   }
-  const pos = pano && pano.getPosition();
+  const geo = istGeo();
+  // Im Verortungsmodus zeigt der Marker NIE die eigene Position – das wäre die Lösung
+  const pos = (!geo && pano) ? pano.getPosition() : null;
+  teleMarker.setVisible(!geo);
   if(pos) teleMarker.setPosition(pos);
+  $("karteTitel").textContent = geo
+    ? (S.geo && S.geo.aufgedeckt ? "Auflösung" : "Wo bist du?")
+    : "Wohin soll's gehen?";
+  $("karteHinweis").textContent = geo
+    ? (S.geo && S.geo.aufgedeckt
+        ? "Gelb ist der echte Ort, die farbigen Nadeln sind eure Tipps."
+        : "Klick auf die Stelle, wo du glaubst zu sein. Ändern geht, bis du bestätigst.")
+    : "Klick auf die Karte – du landest im nächstgelegenen Street-View-Punkt.";
   const fixGroesse = () => {
     google.maps.event.trigger(teleMap, "resize");
     if(pos && inRegion(pos.lat(), pos.lng())) teleMap.setCenter(pos);
@@ -2794,7 +3220,9 @@ setInterval(aktualisiereTimer, 500);
 
 /* ---------- Endscreen ---------- */
 function renderEnde(){
-  const race = istJagd();
+  loesePanoSperre();
+  leereGeoZeichen();
+  const race = punkteModus();
   const teams = S.settings.teams;
   let titel;
   if(!(S.winner || []).length){
@@ -2809,6 +3237,7 @@ function renderEnde(){
   const gruende = {
     bingo: "BINGO! Eine komplette Reihe voll.",
     ziel: "Punkteziel erreicht!",
+    geo: "Alle Runden gespielt – die meisten Punkte gewinnen.",
     zeit: istZeitjagd() ? "Die Uhr ist abgelaufen – die meisten Funde gewinnen."
       : race ? "Zeit abgelaufen – die meisten Punkte gewinnen." : "Zeit abgelaufen – die meisten Funde gewinnen.",
     voll: "Alle Felder vergeben – die meisten Funde gewinnen.",
@@ -2959,6 +3388,12 @@ function init(){
   $("selJagdzeit").addEventListener("change", () => {
     if(isHost && S){ S.settings.zeitjagdStart = parseInt($("selJagdzeit").value, 10); broadcast(); }
   });
+  $("selGeoRunden").addEventListener("change", () => {
+    if(isHost && S){ S.settings.geoRunden = parseInt($("selGeoRunden").value, 10); broadcast(); }
+  });
+  $("selGeoZeit").addEventListener("change", () => {
+    if(isHost && S){ S.settings.geoZeit = parseInt($("selGeoZeit").value, 10); broadcast(); }
+  });
   $("selTeamzahl").addEventListener("change", () => {
     if(!isHost || !S) return;
     S.settings.teamZahl = parseInt($("selTeamzahl").value, 10);
@@ -3010,6 +3445,26 @@ function init(){
     if(S && S.phase === "playing") renderSpiel();
   });
   baueKategorien();
+  $("btnGeoKarte").addEventListener("click", () => {
+    if(!S || !S.geo) return;
+    if(S.geo.aufgedeckt) zeigeGeoAufloesung();
+    else{
+      oeffneKarte();
+      const meiner = S.geo.tipps[my.id];
+      if(meiner) setTimeout(() => setzeGeoMarker(meiner.lat, meiner.lng), 200);
+    }
+  });
+  $("btnGeoFest").addEventListener("click", () => {
+    if(!S || !S.geo || !S.geo.tipps[my.id]) { toast("Setz erst einen Tipp auf der Karte."); return; }
+    aktion({ t: "tippfest" });
+    schliesseModal("mKarte");
+  });
+  $("btnGeoWeiter").addEventListener("click", () => {
+    if(!isHost) return;
+    leereGeoZeichen();
+    schliesseModal("mKarte");
+    aktion({ t: "geoweiter" });
+  });
   $("btnEigenes").addEventListener("click", sendeEigenes);
   $("btnWorteModal").addEventListener("click", oeffneWorteModal);
   $("btnWorteImport").addEventListener("click", importiereWorte);
