@@ -170,7 +170,7 @@ button.kennzeichen:hover{box-shadow:0 0 0 3px rgba(255,204,0,.75)}
 /* ---------- Screens ---------- */
 .screen{display:none}
 .screen.aktiv{display:block}
-#sStart.aktiv{min-height:100dvh;overflow:hidden;display:flex;align-items:center;padding:28px 24px 40px clamp(24px,8vw,150px)}
+#sStart.aktiv,#sTor.aktiv{min-height:100dvh;overflow:hidden;display:flex;align-items:center;padding:28px 24px 40px clamp(24px,8vw,150px)}
 
 /* Start: Schilderpfosten */
 .mast{position:relative;width:min(540px,100%);display:flex;flex-direction:column;gap:12px}
@@ -180,6 +180,20 @@ button.kennzeichen:hover{box-shadow:0 0 0 3px rgba(255,204,0,.75)}
 }
 .mast::before{left:15%}
 .mast::after{right:15%}
+/* Passwortabfrage: "Durchfahrt verboten, Mitspieler frei" */
+.tormast{width:min(350px,100%);align-items:stretch}
+.tormast::before{left:calc(50% - 7px)}
+.tormast::after{display:none}
+.verbot{
+  width:min(210px,54vw);aspect-ratio:1;margin:0 auto;border-radius:50%;background:var(--weiss);
+  border:7px solid var(--weiss);box-shadow:inset 0 0 0 34px var(--rot),0 2px 0 rgba(0,0,0,.28),0 16px 34px rgba(10,20,30,.22);
+}
+.freischild{padding:15px 20px 17px;text-align:center}
+.freischild h1{font-size:2.3rem}
+.tormast form{display:grid;gap:12px}
+.tormast .wegweiser{width:100%}
+.ruettel{animation:ruettel .35s ease}
+@keyframes ruettel{25%{transform:translateX(-7px)}50%{transform:translateX(6px)}75%{transform:translateX(-4px)}}
 .ortstafel{padding:28px 34px 26px;text-align:center}
 .ortstafel h1{font-size:clamp(2.9rem,9.5vw,4.9rem);font-weight:600;letter-spacing:-.005em}
 .ortstafel p{font-family:var(--zeichen);font-weight:500;font-size:clamp(1.05rem,3.2vw,1.35rem);margin-top:6px}
@@ -539,7 +553,7 @@ body[data-phase=playing] .toasts{right:70px}
 @media (max-width:860px){
   .nurMobil{display:flex !important}
   .nurMobil.versteckt{display:none !important}
-  #sStart.aktiv{padding:20px 16px 32px;justify-content:center}
+  #sStart.aktiv,#sTor.aktiv{padding:20px 16px 32px;justify-content:center}
   .lobby{grid-template-columns:1fr;padding:14px 12px 110px;gap:14px}
   .tafel{position:relative;top:auto;padding:22px}
   .tafel .wegweiser{position:fixed;z-index:20;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));width:auto;filter:drop-shadow(0 4px 10px rgba(0,0,0,.4))}
@@ -645,8 +659,26 @@ body[data-phase=playing] .toasts{right:70px}
   <g class="kamerawagen"><g transform="scale(1.02)"><ellipse cy="2" rx="96" ry="9" fill="#000" opacity=".22"/><rect x="-78" y="-20" width="26" height="22" rx="6" fill="#16181B"/><rect x="52" y="-20" width="26" height="22" rx="6" fill="#16181B"/><path d="M-86 -14V-58C-86 -68 -80 -74 -72 -76L-58 -116C-55 -124 -49 -128 -40 -128H40C49 -128 55 -124 58 -116L72 -76C80 -74 86 -68 86 -58V-14Z" fill="#F7F7F3"/><path d="M-60 -78L-49 -112C-47 -117 -44 -119 -39 -119H39C44 -119 47 -117 49 -112L60 -78Z" fill="#33424D"/><rect x="-82" y="-66" width="24" height="15" rx="3" fill="#C8102E"/><rect x="58" y="-66" width="24" height="15" rx="3" fill="#C8102E"/><rect x="-26" y="-50" width="52" height="16" rx="2" fill="#fff" stroke="#16181B" stroke-width="2"/><path d="M-86 -30H86V-20H-86Z" fill="#2E3237"/><path d="M-86 -44L-40 -44L-60 -30H-86Z" fill="#0B8A4E"/><path d="M86 -44L40 -44L60 -30H86Z" fill="#14529B"/><path d="M-5 -128V-186H5V-128Z" fill="#2E3237"/><circle cy="-200" r="21" fill="#16181B"/><circle cx="-8" cy="-203" r="6.5" fill="#6FA8CC"/><circle cx="10" cy="-198" r="5.5" fill="#6FA8CC"/></g></g>
 </svg>
 
+<!-- ============ PASSWORT ============ -->
+<section id="sTor" class="screen">
+  <div class="mast tormast">
+    <div class="verbot" aria-hidden="true"></div>
+    <header class="schild freischild"><h1>Mitspieler frei</h1></header>
+    <div id="torKasten" class="schild zusatz">
+      <form id="torForm">
+        <div>
+          <label class="feldname" for="inPasswort">Passwort für Straßenbingo</label>
+          <input id="inPasswort" class="eingabe" type="password" maxlength="100" autocomplete="current-password" aria-describedby="torFehler">
+        </div>
+        <button id="btnTor" class="wegweiser" type="submit">Rein</button>
+        <p id="torFehler" class="fehler" role="alert"></p>
+      </form>
+    </div>
+  </div>
+</section>
+
 <!-- ============ START ============ -->
-<section id="sStart" class="screen aktiv">
+<section id="sStart" class="screen">
   <div class="mast">
     <header class="schild gelb ortstafel">
       <h1>Straßenbingo</h1>
@@ -956,6 +988,12 @@ body[data-phase=playing] .toasts{right:70px}
    Alternativ: ?key=DEIN_KEY an die URL hängen oder beim Start eingeben.
    ===================================================================== */
 const GOOGLE_MAPS_API_KEY = "AIzaSyBIwkbfIjuGJP7IRlb3G2Q6BIozc-DE2iM";   // <<< HIER Google-Maps-API-Key eintragen
+
+/* Passwort für die Seite. Hier steht nur ein Prüfwert, nie das Passwort selbst.
+   Ändern: Seite im Browser öffnen, F12 → Konsole, passwortZeile("neues passwort") eingeben und
+   die Zeile unten durch die Ausgabe ersetzen. Abschalten: const SEITEN_PASSWORT = null;
+   Hält zufällige Besucher ab, mehr nicht: Wer den Quelltext ändert, kommt daran vorbei. */
+const SEITEN_PASSWORT = { salz: "27614df1a740d842ae6d0584", wert: "a1b41fb0b2186bfe9ec81a9dbb9b4e602476b9c3ecac5e64f8aa1757b014dc4b" };
 
 const PEER_PREFIX = "strassenbingo-";
 const VOTE_FRIST_MS = 45000;
@@ -4329,6 +4367,52 @@ function tasten(e){
   else if(!S.tages && EMOTES[Number(k) - 1]) aktion({ t: "emote", e: EMOTES[Number(k) - 1] });
 }
 
+/* ---------- Passwortabfrage ---------- */
+async function passwortWert(text, salz){
+  const b = new TextEncoder();
+  const roh = await crypto.subtle.importKey("raw", b.encode(text.trim().toLowerCase().normalize("NFC")), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: b.encode(salz), iterations: 300000 }, roh, 256);
+  return [...new Uint8Array(bits)].map(x => x.toString(16).padStart(2, "0")).join("");
+}
+/* Für die Konsole: gibt die fertige Zeile für ein neues Passwort aus */
+async function passwortZeile(neu){
+  const salz = [...crypto.getRandomValues(new Uint8Array(12))].map(x => x.toString(16).padStart(2, "0")).join("");
+  return "const SEITEN_PASSWORT = { salz: \"" + salz + "\", wert: \"" + await passwortWert(neu, salz) + "\" };";
+}
+
+function oeffneStart(){
+  zeigeScreen("sStart");
+  if(!$("inName").value && matchMedia("(pointer:fine)").matches) $("inName").focus();
+}
+
+async function pruefePasswort(e){
+  e.preventDefault();
+  const feld = $("inPasswort"), knopf = $("btnTor");
+  if(!feld.value.trim() || knopf.disabled) return;
+  $("torFehler").textContent = "";
+  knopf.disabled = true;
+  knopf.textContent = "Prüfe …";
+  let fehler = "";
+  try{
+    if(await passwortWert(feld.value, SEITEN_PASSWORT.salz) !== SEITEN_PASSWORT.wert) fehler = "Falsches Passwort.";
+  }catch(err){
+    fehler = "Dein Browser kann das Passwort hier nicht prüfen. Öffne die Seite über https.";
+  }
+  knopf.disabled = false;
+  knopf.textContent = "Rein";
+  if(!fehler){
+    feld.value = "";
+    merke("tor", SEITEN_PASSWORT.wert);               // neues Passwort = neuer Wert = alle geben es neu ein
+    oeffneStart();
+    return;
+  }
+  $("torFehler").textContent = fehler;
+  const k = $("torKasten");
+  k.classList.remove("ruettel"); void k.offsetWidth; k.classList.add("ruettel");
+  feld.focus();
+  feld.select();
+}
+
 /* ---------- Verdrahtung ---------- */
 function init(){
   const std = new Date().getHours();
@@ -4345,7 +4429,12 @@ function init(){
   baueEinstellungen();
   renderStart();
   rendereKlangKnoepfe();
-  if(!$("inName").value && matchMedia("(pointer:fine)").matches) $("inName").focus();
+  if(!SEITEN_PASSWORT || lies("tor", "") === SEITEN_PASSWORT.wert) oeffneStart();
+  else{
+    zeigeScreen("sTor");
+    if(matchMedia("(pointer:fine)").matches) $("inPasswort").focus();
+  }
+  $("torForm").addEventListener("submit", pruefePasswort);
 
   const klick = (id, fn) => $(id).addEventListener("click", fn);
 
